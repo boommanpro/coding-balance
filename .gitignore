@@ -12,3 +12,7 @@ __pycache__/
 # Local credentials & config
 config.ini
 .env
+
+# Local tooling state (never commit: may hold session plans or workspace keys)
+.video_agent/
+.zcode/
