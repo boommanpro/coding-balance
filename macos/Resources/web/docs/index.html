@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Balance · 生图使用文档</title>
+  <style>
+    :root {
+      --bg: #0b0e14; --panel: #141926; --panel-2: #1a2132; --border: #263048;
+      --text: #e6ebf5; --muted: #8b96ad; --accent: #7c5cff; --accent-2: #22d3ee;
+      --ok: #4ade80; --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 600px at 80% -10%, #1b2340 0%, var(--bg) 55%);
+      color: var(--text); line-height: 1.7;
+    }
+    header {
+      display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+      border-bottom: 1px solid var(--border); background: rgba(11,14,20,.8);
+      backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+    }
+    .logo { font-size: 18px; font-weight: 700; }
+    .logo span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    header .spacer { flex: 1; }
+    .btn {
+      display: inline-block; padding: 6px 14px; border-radius: 10px; font-size: 13px;
+      color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--panel-2);
+    }
+    .btn:hover { border-color: var(--accent); }
+    nav { max-width: 960px; margin: 20px auto 0; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+    nav a {
+      font-size: 13px; color: var(--muted); text-decoration: none;
+      padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel);
+    }
+    nav a:hover { color: var(--text); border-color: var(--accent); }
+    main { max-width: 960px; margin: 16px auto 60px; padding: 0 20px; }
+    section {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 24px; margin-bottom: 20px; scroll-margin-top: 70px;
+    }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    h2 .no { color: var(--accent); margin-right: 8px; }
+    p, li { color: var(--text); font-size: 14px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 13px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    pre {
+      background: #0e1220; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; overflow-x: auto; margin: 10px 0;
+    }
+    pre code { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6; color: #c9d4ee; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .tip { border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 12px 0; font-size: 13px; }
+    .tip.warn { border-left-color: var(--warn); }
+    .steps { padding-left: 20px; }
+    .steps li { margin: 6px 0; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding-bottom: 40px; }
+    @media (max-width: 720px) { section { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">📖 Coding <span>Balance 生图文档</span></div>
+    <div class="spacer"></div>
+    <a class="btn" href="/">← 返回工作台</a>
+  </header>
+
+  <nav>
+    <a href="#quick">① 三分钟上手</a>
+    <a href="#mcp">② MCP 接入</a>
+    <a href="#tools">③ MCP 工具</a>
+    <a href="#http">④ HTTP 接口</a>
+    <a href="#model">⑤ 模型与参数</a>
+    <a href="#security">⑥ 安全说明</a>
+    <a href="#faq">⑦ 常见问题</a>
+  </nav>
+
+  <main>
+    <section>
+      <h1>Coding Balance 生图</h1>
+      <p>生图能力由 Coding Balance 的本地网关提供：网关拿着账户里的真实凭据去调供应商，本地工具只拿一把可以随时停用的<strong>客户端 Key</strong>。同一个入口可以接多家供应商，以后加供应商不需要改工具。</p>
+      <table>
+        <tr><th>形态</th><th>入口</th><th>适合谁</th></tr>
+        <tr><td>Web 工作台</td><td><a href="/">网关地址</a></td><td>手动调参生图、提示词库、历史记录</td></tr>
+        <tr><td>MCP（Streamable HTTP）</td><td><code>网关地址/mcp</code></td><td>ZCode、Claude、Cursor 等让 AI 直接生图</td></tr>
+        <tr><td>HTTP 接口</td><td><code>POST /v1/images/generations</code></td><td>脚本、程序、批处理</td></tr>
+      </table>
+      <p class="muted">网关地址默认 <code>http://127.0.0.1:18790</code>，端口被占用时会顺延，以 Coding Balance「接入」页显示的为准。</p>
+    </section>
+
+    <section id="quick">
+      <h2><span class="no">①</span>三分钟上手</h2>
+      <ol class="steps">
+        <li>在 Coding Balance 里确认网关已开启，且至少有一家供应商的账户填了推理凭据、打开了「调度」。</li>
+        <li>打开本页。工作台打开即用，不需要填 Key：Coding Balance 自动提供一把「本地工作台」专用 Key（在「接入」页带「工作台」标记），网关在返回这个页面时已经带上了。</li>
+        <li>选模型、填提示词、点「生成图像」。图片默认保存到 <code>~/Library/Application Support/CodingBalance/images/</code>。</li>
+      </ol>
+    </section>
+
+    <section id="mcp">
+      <h2><span class="no">②</span>MCP 接入</h2>
+      <p>在 ZCode 的用户级配置 <code>~/.zcode/cli/config.json</code> 的 <code>mcp.servers</code> 里加一条（合并进现有对象，不要整个覆盖文件）：</p>
+      <pre><code>{
+  "mcp": {
+    "servers": {
+      "coding-balance": {
+        "type": "http",
+        "url": "http://127.0.0.1:18790/mcp",
+        "headers": { "Authorization": "Bearer cbk_你的客户端Key" }
+      }
+    }
+  }
+}</code></pre>
+      <p>「接入」页选「生图 MCP」可以直接复制这段配置。其他支持 Streamable HTTP 的客户端同理：Claude Desktop 写在 <code>mcpServers</code>，Cursor 写在 <code>.cursor/mcp.json</code>，都要带上 <code>Authorization</code> 头。</p>
+      <p class="muted">改完配置后重启会话才会连上。网关关闭期间这个 MCP 服务不可用。</p>
+    </section>
+
+    <section id="tools">
+      <h2><span class="no">③</span>MCP 工具</h2>
+      <table>
+        <tr><th>工具</th><th>说明</th></tr>
+        <tr><td><code>image_generate</code></td><td>生成图片并保存到本地，返回文件绝对路径。<code>prompt</code> 必填；<code>model</code> 不填用推荐的默认模型；可带 <code>negative_prompt</code>、<code>aspect_ratio</code>、<code>resolution</code>、<code>width</code>/<code>height</code>、<code>quality</code>、<code>format</code>、<code>seed</code>、<code>n</code>、<code>params</code>（供应商特有参数）、<code>save_dir</code>（另存目录）、<code>return_inline</code>（内联返回图片内容）</td></tr>
+        <tr><td><code>image_models</code></td><td>可用模型与各自的能力：所属供应商、尺寸怎么指定、支持哪些质量和参数、价格</td></tr>
+        <tr><td><code>image_recent</code></td><td>最近的生成记录</td></tr>
+        <tr><td><code>image_delete</code></td><td>删除一条记录及默认目录里的图片</td></tr>
+        <tr><td><code>image_config</code></td><td>网关地址、图片目录、哪些供应商可用（不含任何 Key）</td></tr>
+      </table>
+      <div class="tip">参数是否生效取决于所选模型。<code>image_models</code> 返回的 <code>passthroughParams</code> 列出了这个模型的 <code>params</code> 里可以写哪些键；模型不支持的字段会被忽略。</div>
+    </section>
+
+    <section id="http">
+      <h2><span class="no">④</span>HTTP 接口</h2>
+      <p>所有接口都要带 <code>Authorization: Bearer cbk_…</code>（静态页、已生成的图片和 <code>/api/config</code> 除外）。</p>
+      <table>
+        <tr><th>接口</th><th>说明</th></tr>
+        <tr><td><code>POST /v1/images/generations</code></td><td>OpenAI Images 形状的统一接口：<code>model</code>、<code>prompt</code>、<code>n</code>、<code>size</code>（宽x高）、<code>quality</code>、<code>response_format</code>（url / b64_json），另加扩展键 <code>aspect_ratio</code>、<code>resolution</code>、<code>negative_prompt</code>、<code>seed</code>、<code>format</code>、<code>params</code></td></tr>
+        <tr><td><code>GET /v1/images/models</code></td><td>合并后的模型目录</td></tr>
+        <tr><td><code>POST /api/images/generate</code></td><td>与上面相同的请求体，直接回历史记录</td></tr>
+        <tr><td><code>GET /api/images/models</code>、<code>/api/images/history</code>、<code>/api/images/prompts</code></td><td>工作台后端，也是 curl 兜底</td></tr>
+        <tr><td><code>DELETE /api/images/history/&lt;id&gt;</code></td><td>删除一条记录</td></tr>
+      </table>
+      <pre><code>curl -s http://127.0.0.1:18790/v1/images/generations \
+  -H "Authorization: Bearer cbk_你的客户端Key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"a cat in space","aspect_ratio":"16:9","resolution":"1K","n":1}'</code></pre>
+      <div class="tip">模型名可以带「供应商/」前缀（如 <code>ark/某个模型</code>）指定走哪一家，与对话接口的约定一致；不带前缀时由网关按模型归属选择。</div>
+    </section>
+
+    <section id="model">
+      <h2><span class="no">⑤</span>模型与参数</h2>
+      <p>每家供应商的图片接口格式不一样，网关用「适配器」把它们翻成同一套模型能力：<strong>尺寸怎么指定</strong>（比例加档位 / 只选比例 / 像素尺寸 / 不约束）、支持哪些<strong>质量</strong>档位、有没有<strong>采样步数</strong>、是否支持<strong>负面提示词</strong>与<strong>种子</strong>、一次最多几张。工作台的控件和 MCP 的参数校验都按这份描述来，某一家特有的参数通过 <code>params</code> 原样交给上游。</p>
+      <p class="muted">以后接新的供应商只需要实现一个适配器并配置生图端点，工作台、MCP 工具、脚本接口都不用改。</p>
+    </section>
+
+    <section id="security">
+      <h2><span class="no">⑥</span>安全说明</h2>
+      <ul class="steps">
+        <li>网关只监听 <code>127.0.0.1</code>，局域网访问不到；<code>Host</code> 必须是回环地址。</li>
+        <li>浏览器带 <code>Origin</code> 的请求，只放行这个网关自己托管的页面，其他网页发来的一律拒绝。</li>
+        <li>生图、模型目录、历史都需要客户端 Key；每个工具一把，泄露时单独停用。网页工作台用的是一把专用 Key，只能调生图与工作台接口；它只写进工作台的 HTML 文档，不进任何脚本文件，所以其他网页读不到。</li>
+        <li>真实的上游凭据只存在 macOS 钥匙串，不会出现在任何响应、日志或历史里。</li>
+        <li>已生成的图片文件名是随机 UUID，通过 <code>/images/文件名</code> 可以不带 Key 读取，仅限本机。</li>
+      </ul>
+    </section>
+
+    <section id="faq">
+      <h2><span class="no">⑦</span>常见问题</h2>
+      <p><strong>提示客户端 Key 无效或已停用</strong>（MCP 或脚本）：到 Coding Balance 的「接入」页确认这把 Key 还在、没有被停用，重新复制。</p>
+      <p><strong>工作台页面顶部提示专用 Key 不存在或已停用</strong>：到「接入」页打开「本地工作台」这把 Key 的开关。删除了的话，关掉再打开网关会重新创建。</p>
+      <p><strong>提示没有参与调度的账户</strong>：这家供应商的账户没有填推理凭据，或在「账户」页关掉了「调度」。</p>
+      <p><strong>提示余额不足</strong>：上游账户的图片余额用完了，到对应供应商的控制台充值。生图的余额不足不会影响同一个账户接对话请求。</p>
+      <p><strong>没有可用的图片模型</strong>：网关未开启，或者所有供应商都没有配置生图端点。</p>
+      <p><strong>生成的图在哪里</strong>：默认在 <code>~/Library/Application Support/CodingBalance/images/</code>；通过 MCP 另指定了 <code>save_dir</code> 的，在那个目录里。</p>
+    </section>
+  </main>
+
+  <footer>由 Coding Balance 网关内置，地址为网关地址下的 <code>/docs/</code></footer>
+</body>
+</html>

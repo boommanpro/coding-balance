@@ -21,6 +21,16 @@ final class AppState: NSObject, ObservableObject {
     @Published var activeAccountID: UUID?
     /// 是否已启用开机自启动（SMAppService.mainApp，macOS 13+）
     @Published private(set) var launchAtLoginEnabled = false
+    /// 管理窗口当前显示的页签
+    @Published var managementTab: ManagementView.Tab = .accounts
+    /// 有凭据没能存入钥匙串时的说明（账户页提示用）
+    @Published private(set) var secretStorageError: String?
+    /// 网关：本地 AI 网关的状态与控制。需要 self 提供账户与额度，所以在 init 里创建
+    private(set) var gateway: GatewayStore!
+    /// 用命令行参数运行时的运维命令（见 HeadlessCommand）
+    private static let headlessCommand = HeadlessCommand.parse(CommandLine.arguments)
+    /// 是否写日志文件。界面预览与测试用不到真实数据，也不该往用户的日志里写
+    private let writesLog: Bool
 
     private var refreshTimer: Timer?
     /// 每账户上次发起刷新的时间（按平台间隔节流的依据；手动刷新同样会更新）
@@ -41,13 +51,20 @@ final class AppState: NSObject, ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     override init() {
+        writesLog = true
         super.init()
         accounts = AccountStore.shared.load()
+        gateway = GatewayStore(context: self, log: { [weak self] message in self?.log(message) })
+        // 命令行模式：只做一件运维操作，然后直接退出
+        if let command = Self.headlessCommand {
+            runHeadless(command)
+        }
         log("App 启动，加载账户数=\(accounts.count)")
         restoreActiveAccount()
         refreshLaunchAtLoginStatus()
         setupStatusItem()
         startAutoRefresh()
+        gateway.applicationDidLaunch()
         refreshAll()
         // 调试/截图：环境变量 CB_SHOW_POPOVER=1 / CB_SHOW_SETTINGS=1 时自动打开对应窗口
         let env = ProcessInfo.processInfo.environment
@@ -59,7 +76,7 @@ final class AppState: NSObject, ObservableObject {
         }
         // 调试/截图：CB_RENDER_PREVIEW=<png路径> 把弹窗内容离屏渲染为 PNG（配合 CB_SHOW_TAB 选页）
         if let path = env["CB_RENDER_PREVIEW"], !path.isEmpty {
-            let tab: MenuBarView.MenuTab = env["CB_SHOW_TAB"] == "models" ? .models : .balance
+            let tab: MenuBarView.MenuTab = env["CB_SHOW_TAB"] == "gateway" ? .gateway : (env["CB_SHOW_TAB"] == "models" ? .models : .balance)
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
                 self?.renderPopoverPreview(path: path, tab: tab)
             }
@@ -78,6 +95,19 @@ final class AppState: NSObject, ObservableObject {
                 }
             }
         }
+    }
+
+    /// 界面预览与测试用：不读磁盘、不建菜单栏项、不刷新，直接使用给定的数据
+    init(previewAccounts: [Account], balances: [UUID: BalanceSnapshot],
+         models: [UUID: [ModelInfo]] = [:], gateway: GatewayStore) {
+        writesLog = false
+        super.init()
+        accounts = previewAccounts
+        self.balances = balances
+        modelInfos = models
+        activeAccountID = previewAccounts.first { !$0.isDisabled }?.id
+        lastRefresh = Date()
+        self.gateway = gateway
     }
 
     /// 调试：当前弹窗的屏幕坐标描述
@@ -114,6 +144,44 @@ final class AppState: NSObject, ObservableObject {
                 Task { @MainActor [weak self] in self?.updateStatusItem() }
             }
             .store(in: &cancellables)
+        // 网关状态变化时同步悬停提示
+        gateway.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateStatusItem() }
+            .store(in: &cancellables)
+        // 第一次开启网关时自动生成了默认 Key：直接打开「接入」页让用户复制
+        gateway.$pendingDefaultKeyName
+            .receive(on: RunLoop.main)
+            .sink { [weak self] name in
+                guard let self, name != nil else { return }
+                self.gateway.acknowledgeDefaultKey()
+                self.openManagement(.access)
+            }
+            .store(in: &cancellables)
+    }
+
+    /// 命令行模式。执行完直接退出进程
+    private func runHeadless(_ command: HeadlessCommand) -> Never {
+        switch command {
+        case .issueClientKey(let name):
+            do {
+                print(try gateway.createClientKey(named: name))
+                exit(0)
+            } catch {
+                let reason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                fputs("无法创建客户端 Key：\(reason)\n", stderr)
+                exit(1)
+            }
+        case .registerLoginItem:
+            if let error = setLaunchAtLogin(true) {
+                fputs("无法设置开机自启动：\(error)\n", stderr)
+                exit(1)
+            }
+            let status = SMAppService.mainApp.status
+            print("开机自启动：\(HeadlessCommand.describe(status))")
+            log("命令行注册开机自启动 状态=\(status.rawValue)")
+            exit(0)
+        }
     }
 
     /// 菜单栏按钮：窗口型账户显示圆形「近5小时剩余」指示环 + 百分比；
@@ -127,7 +195,7 @@ final class AppState: NSObject, ObservableObject {
                 button.image = makeRingImage(remainingPercent: remaining)
                 button.title = "\(Int(remaining.rounded()))%"
                 button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
-                button.toolTip = "\(active.shortLabel) · 近5小时剩余 \(Int(remaining.rounded()))% · 左键详情 右键菜单"
+                button.toolTip = "\(active.shortLabel) · 近5小时剩余 \(Int(remaining.rounded()))% · 左键详情 右键菜单" + (gatewayToolTip ?? "")
             } else if let primary = snap.primaryCredit, let summary = snap.creditSummary {
                 button.image = makeLogoImage(size: 18)
                 button.title = summary
@@ -136,7 +204,7 @@ final class AppState: NSObject, ObservableObject {
                 var tip = "\(active.shortLabel) · \(what) \(formatUSD(primary.amount))\(snap.canConsume == false ? " · 不可消费" : "")"
                 // 设置了账单日的账户附上距刷新天数
                 if let cycle = active.billingCycle { tip += " · \(cycle.daysRemaining) 天后刷新" }
-                button.toolTip = tip + " · 左键详情 右键菜单"
+                button.toolTip = tip + " · 左键详情 右键菜单" + (gatewayToolTip ?? "")
             } else {
                 button.image = makeLogoImage(size: 18)
                 button.title = "—"
@@ -149,8 +217,13 @@ final class AppState: NSObject, ObservableObject {
         } else {
             button.image = makeLogoImage(size: 18)
             button.title = ""
-            button.toolTip = accounts.isEmpty ? "Coding Balance · 点击配置账户" : "Coding Balance · 账户均已禁用"
+            button.toolTip = (accounts.isEmpty ? "Coding Balance · 点击配置账户" : "Coding Balance · 账户均已禁用") + (gatewayToolTip ?? "")
         }
+    }
+
+    /// 网关运行时追加到悬停提示末尾
+    private var gatewayToolTip: String? {
+        gateway.isListening ? " · 网关运行中 · 今日 \(gateway.today.requests) 次" : nil
     }
 
     /// 品牌 Logo 小图（蓝底 + 白色 </>），与弹窗头部 BrandLogoView / AppIcon 一致
@@ -243,6 +316,24 @@ final class AppState: NSObject, ObservableObject {
         refresh.target = self
         menu.addItem(refresh)
         menu.addItem(.separator())
+        if gateway.isListening {
+            let copyAddress = NSMenuItem(title: "复制接入地址", action: #selector(menuCopyGatewayAddress), keyEquivalent: "")
+            copyAddress.target = self
+            menu.addItem(copyAddress)
+            let studio = NSMenuItem(title: "生图工作台…", action: #selector(menuImageStudio), keyEquivalent: "")
+            studio.target = self
+            menu.addItem(studio)
+        }
+        let toggleGateway = NSMenuItem(title: gateway.settings.enabled ? "关闭网关" : "开启网关",
+                                       action: #selector(menuToggleGateway), keyEquivalent: "g")
+        toggleGateway.target = self
+        menu.addItem(toggleGateway)
+        for (title, action) in [("网关设置…", #selector(menuGatewaySettings)), ("请求日志…", #selector(menuRequests))] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
         let manage = NSMenuItem(title: "管理账户…", action: #selector(menuManage), keyEquivalent: ",")
         manage.target = self
         menu.addItem(manage)
@@ -256,10 +347,19 @@ final class AppState: NSObject, ObservableObject {
 
     @objc private func menuRefresh() { refreshAll() }
     @objc private func menuManage() { openSettings() }
+    @objc private func menuToggleGateway() { gateway.setEnabled(!gateway.settings.enabled) }
+    @objc private func menuGatewaySettings() { openManagement(.gateway) }
+    @objc private func menuRequests() { openManagement(.requests) }
+    @objc private func menuImageStudio() {
+        guard gateway.isListening, let url = URL(string: gateway.baseURL + "/") else { return }
+        NSWorkspace.shared.open(url)
+    }
+    @objc private func menuCopyGatewayAddress() { copyToPasteboard(gateway.openAIBaseURL) }
 
     /// 调试用：把弹窗内容离屏渲染为 PNG（无需屏幕录制权限，供自动化视觉验证）
     private func renderPopoverPreview(path: String, tab: MenuBarView.MenuTab) {
-        let hosting = NSHostingController(rootView: MenuBarView(initialTab: tab).environmentObject(self))
+        let hosting = NSHostingController(
+            rootView: MenuBarView(initialTab: tab).environmentObject(self).environmentObject(gateway))
         let view = hosting.view
         view.setFrameSize(NSSize(width: 420, height: 560))
         // 大列表（模型页）需要额外的布局周期才能完成排版
@@ -299,11 +399,14 @@ final class AppState: NSObject, ObservableObject {
             // 调试/截图：CB_KEEP_POPOVER=1 时保持弹窗常驻
             pop.behavior = ProcessInfo.processInfo.environment["CB_KEEP_POPOVER"] == "1" ? .applicationDefined : .transient
             // 调试/截图：CB_SHOW_TAB=models 时直接打开「模型」页
+            let showTab = ProcessInfo.processInfo.environment["CB_SHOW_TAB"]
             let initialTab: MenuBarView.MenuTab =
-                ProcessInfo.processInfo.environment["CB_SHOW_TAB"] == "models" ? .models : .balance
+                showTab == "models" ? .models : (showTab == "gateway" ? .gateway : .balance)
             // 固定内容尺寸：SwiftUI 内容尺寸随账户/加载态变化会让弹窗反复重锚定，出现位置漂移
             let hosting = NSHostingController(
-                rootView: MenuBarView(initialTab: initialTab).environmentObject(self))
+                rootView: MenuBarView(initialTab: initialTab)
+                    .environmentObject(self)
+                    .environmentObject(gateway))
             hosting.sizingOptions = .preferredContentSize
             hosting.preferredContentSize = NSSize(width: 400, height: 560)
             pop.contentViewController = hosting
@@ -315,22 +418,35 @@ final class AppState: NSObject, ObservableObject {
         log("弹窗打开 账户=\(accounts.count) 快照=\(balances.count) 菜单栏=「\(menuBarText)」")
     }
 
-    // MARK: 设置窗口
+    // MARK: 管理窗口
 
-    private var settingsWindow: NSWindow?
+    private var managementWindow: NSWindow?
 
-    func openSettings() {
-        if settingsWindow == nil {
-            let hosting = NSHostingController(rootView: SettingsView().environmentObject(self))
+    /// 打开管理窗口并切到指定页签（账户 / 网关 / 接入 / 请求）
+    func openManagement(_ tab: ManagementView.Tab = .accounts) {
+        managementTab = tab
+        if managementWindow == nil {
+            let hosting = NSHostingController(
+                rootView: ManagementView().environmentObject(self).environmentObject(gateway))
+            // 窗口尺寸由下面显式设定；不让 SwiftUI 按内容理想尺寸反向拉动窗口
+            hosting.sizingOptions = []
             let win = NSWindow(contentViewController: hosting)
-            win.title = "管理账户"
+            win.title = "Coding Balance"
             win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            win.setContentSize(hosting.view.fittingSize)
-            settingsWindow = win
+            win.setContentSize(NSSize(width: 760, height: 720))
+            win.minSize = NSSize(width: 680, height: 520)
+            // 关闭后保留窗口对象，下次打开直接复用
+            win.isReleasedWhenClosed = false
+            managementWindow = win
+            win.center()
         }
-        settingsWindow?.center()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        managementWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 打开管理窗口的「账户」页
+    func openSettings() {
+        openManagement(.accounts)
     }
 
     func quit() {
@@ -535,7 +651,7 @@ final class AppState: NSObject, ObservableObject {
         } else {
             accounts.append(account)
         }
-        AccountStore.shared.save(accounts)
+        persistAccounts()
         if account.isDisabled {
             // 保存为禁用态：清掉缓存，「当前使用账户」必要时回落
             purgeCache(for: account.id)
@@ -554,7 +670,7 @@ final class AppState: NSObject, ObservableObject {
         guard let idx = accounts.firstIndex(where: { $0.id == account.id }),
               accounts[idx].isDisabled != disabled else { return }
         accounts[idx].disabled = disabled
-        AccountStore.shared.save(accounts)
+        persistAccounts()
         // 当前使用账户不可用时（刚被禁用，或此前全部禁用）回落/恢复为第一个未禁用账户
         ensureActiveAccount()
         if disabled {
@@ -574,14 +690,39 @@ final class AppState: NSObject, ObservableObject {
         lastRefreshedAt[id] = nil
     }
 
+    /// 保存账户，并同步「凭据未能存入钥匙串」的提示
+    private func persistAccounts() {
+        AccountStore.shared.save(accounts)
+        secretStorageError = AccountStore.shared.secretStorageError
+    }
+
+    /// 打开或关闭某个账户的网关调度
+    func setRouting(_ enabled: Bool, for account: Account) {
+        guard let idx = accounts.firstIndex(where: { $0.id == account.id }),
+              accounts[idx].inferenceSecret != nil else { return }
+        accounts[idx].routingEnabled = enabled
+        persistAccounts()
+        log("\(enabled ? "开启" : "关闭")账户调度 \(account.shortLabel)")
+    }
+
+    /// 调整账户顺序（即网关调度优先级）
+    func moveAccounts(from source: IndexSet, to destination: Int) {
+        accounts.move(fromOffsets: source, toOffset: destination)
+        persistAccounts()
+    }
+
     func deleteAccount(_ account: Account) {
         accounts.removeAll { $0.id == account.id }
         purgeCache(for: account.id)
         ensureActiveAccount()
-        AccountStore.shared.save(accounts)
+        AccountStore.shared.deleteSecrets(for: account.id)
+        persistAccounts()
     }
 
     func logoutAll() {
+        for account in accounts {
+            AccountStore.shared.deleteSecrets(for: account.id)
+        }
         accounts.removeAll()
         balances.removeAll()
         errors.removeAll()
@@ -590,7 +731,7 @@ final class AppState: NSObject, ObservableObject {
         lastRefreshedAt.removeAll()
         activeAccountID = nil
         UserDefaults.standard.removeObject(forKey: activeKey)
-        AccountStore.shared.save(accounts)
+        persistAccounts()
     }
 
     // MARK: 日志
@@ -603,6 +744,7 @@ final class AppState: NSObject, ObservableObject {
     }()
 
     func log(_ msg: String) {
+        guard writesLog else { return }
         let line = "[\(Date())] \(msg)\n"
         if let handle = try? FileHandle(forWritingTo: Self.logURL) {
             defer { try? handle.close() }
@@ -611,5 +753,31 @@ final class AppState: NSObject, ObservableObject {
         } else {
             try? line.data(using: .utf8)?.write(to: Self.logURL)
         }
+    }
+}
+
+// MARK: - 网关上下文（提供账户、额度、模型列表与 Venice 代理）
+
+extension AppState: GatewayContext {
+    func balance(for accountID: UUID) -> BalanceSnapshot? {
+        balances[accountID]
+    }
+
+    func modelNames(for accountID: UUID) -> Set<String> {
+        Set((modelInfos[accountID] ?? []).map { $0.name.lowercased() })
+    }
+
+    func imageModelInfos(for accountID: UUID) -> [ModelInfo] {
+        modelInfos[accountID] ?? []
+    }
+
+    func refreshBalance(for accountID: UUID) {
+        guard let account = accounts.first(where: { $0.id == accountID }), !account.isDisabled else { return }
+        log("网关触发额度刷新 \(account.shortLabel)")
+        Task { await refresh(account: account) }
+    }
+
+    var upstreamProxyURL: String? {
+        UserDefaults.standard.string(forKey: VeniceProvider.proxyDefaultsKey)
     }
 }

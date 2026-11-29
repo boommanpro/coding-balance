@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>火山方舟 Coding Plan 额度 &amp; Venice 余额 · macOS 菜单栏实时监控</strong>
+  <strong>火山方舟 Coding Plan 额度 &amp; Venice 余额 · macOS 菜单栏实时监控 · 本地 AI 网关</strong>
 </p>
 
 <p align="center">
@@ -25,6 +25,8 @@
 </p>
 
 菜单栏实时监控额度与余额：**火山方舟**显示近 5 小时剩余进度环与百分比，**Venice** 显示美元余额；点击查看明细与模型列表，支持多平台多账户切换。数据来自各平台官方 API，与控制台 1:1。
+
+从 v2.0 起，它还是一个**本地 AI 网关**：本机的 Claude Code、Codex、ZCode 等工具只认识 `http://127.0.0.1:18790` 和一把客户端 Key，真实上游密钥只存在钥匙串里；多个账户之间按剩余额度自动调度，用尽或出错自动切换。
 
 ![菜单栏状态项](docs/screenshots/menubar.png)
 
@@ -48,9 +50,15 @@
 - **账户禁用**：临时下线某个账户无需删除——禁用后保留配置、停止刷新并移出账户切换，可随时启用
 - **Venice 模型**：展示当前 Key 可用的全部模态模型（文本/图像/视频/语音…），RPM/TPM 限流与价格（$/百万tokens，图像按张/档），支持模态过滤与模态徽标
 - **多账户**：切换「当前使用账户」即刷新并持久化，账户总览一键切换
+- **本地网关**：在本机起一个只监听 `127.0.0.1` 的代理，Anthropic（`/v1/messages`）与 OpenAI（`/v1/*`）两种协议直接透传，流式响应逐块转发。工具里只填网关地址和一把客户端 Key
+- **多账户按额度调度**：策略可选「优先级」或「额度优先」；同一段对话固定走同一账户，账户用尽或出错时自动转移到下一个。额度快照显示某个窗口已用尽的账户不再被尝试，收到 429 会立即刷新额度
+- **客户端 Key**：每个工具单独一把，可停用、删除，泄露时不用换上游密钥
+- **请求日志**：每次请求走了哪个账户、状态码、耗时、是否发生转移、token 用量；不记录请求头、请求体和对话内容
+- **生图**：在同一套账户与客户端 Key 之上提供图片生成：OpenAI Images 形状的统一接口、MCP（`image_generate` 等 5 个工具）和网页工作台。入口只认与供应商无关的统一模型，接新供应商只需实现一个适配器。目前接入 Venice
+- **凭据存钥匙串**：上游密钥与客户端 Key 都存在 macOS 钥匙串，账户配置文件里不再有明文
 - **模型速查**：弹窗「模型」页展示套餐可用模型及 QPS（≈RPM/60）、RPM/TPM 限流与单价
 - **自动刷新**：按平台差异化频率——方舟每 60 秒、Venice 每 20 分钟（可用 `defaults write com.codingbalance.menu codingbalance.refreshInterval.<平台> -int <秒>` 覆盖，默认优先）；支持 Coding Plan（百分比额度）与 Agent Plan（AFP 绝对值）
-- **隐私安全**：凭据仅存本机，直接请求官方 API，不上传第三方
+- **隐私安全**：凭据存本机钥匙串，不上传第三方；网关只监听回环地址，拒绝来自其他网页的请求（只放行它自己托管的工作台页面）
 
 ![详情弹窗](docs/screenshots/popover.png)
 
@@ -60,6 +68,8 @@
 2. 解压后将 `CodingBalance.app` 拖入「应用程序」
 3. 首次打开在「系统设置 → 隐私与安全性」允许，或右键应用 → 打开
 4. 点击菜单栏齿轮 ⚙ → 添加账户 → 填入 AK/SK → 测试连接 → 保存
+
+> 从 v1.5 及更早版本升级：首次启动会把凭据从 `accounts.json` 迁入 macOS 钥匙串，并重写该文件去掉明文。建议升级前先备份这个文件。应用是 ad-hoc 签名，每次重新构建后签名都会变，新版本第一次读取钥匙串时系统会要求授权，选「始终允许」。所有凭据合并在一个钥匙串条目里，所以每次重新构建只需授权一次。
 
 > 从源码构建：`cd macos && ./make_app.sh`（需 Swift 工具链）。
 
@@ -71,6 +81,53 @@
 - **刷新频率**：默认方舟 60 秒、Venice 20 分钟；可后台覆盖，如 `defaults write com.codingbalance.menu codingbalance.refreshInterval.venice -int 600`（ark/venice，单位秒，<30 视为无效回落默认）
 - **交互**：左键=详情，右键=菜单，悬停=账户名与 5h 剩余/余额，弹窗内切换多账户
 - **数据源**：方舟 `GetCodingPlanUsage`（Coding Plan，5h/周/月 已用百分比）、`GetAFPUsage`（Agent Plan，AFP 绝对值）、`GetPersonalPlan`（套餐信息）；Venice `GET /api_keys/rate_limits`（余额/层级/每模型限流）、`GET /models?type=all`（模型目录与价格）
+
+### 网关接入
+
+1. **给账户填推理凭据**：编辑方舟账户，在「网关转发」里填入方舟控制台「API Key 管理」创建的 API Key（调用走 Coding Plan 额度）。不填的账户只监控额度。Venice 账户的 API Key 自动可用于转发
+2. **打开网关**：弹窗切到「网关」页，打开开关。首次会自动生成一把客户端 Key 并打开「接入」页
+3. **接入工具**：在「接入」页选工具和客户端 Key，复制配置片段
+
+| 工具 | 地址 | 鉴权 |
+|---|---|---|
+| Claude Code 等 Anthropic 兼容工具 | `http://127.0.0.1:18790` | `ANTHROPIC_AUTH_TOKEN=<客户端 Key>` |
+| Codex、OpenAI SDK 等 OpenAI 兼容工具 | `http://127.0.0.1:18790/v1` | `Authorization: Bearer <客户端 Key>` |
+
+- 统一入口按模型名选供应商：模型在哪个供应商的模型列表里就归哪个，都不在则归排在前面的供应商。也可以用模型名前缀 `ark/`、`venice/`，或显式路径 `/ark/anthropic/*`、`/ark/openai/*`、`/venice/*`
+- 端口默认 18790，被占用时自动改用下一个可用端口，以「接入」页显示的地址为准
+- 网关只做同协议透传，不做格式转换。Claude Code 只能接方舟（Venice 不提供 Anthropic 协议）
+- 网关开着时应用需要保持运行；退出应用后指向它的工具会连接失败
+
+### 生图
+
+生图与对话走同一个网关、同一套客户端 Key，目前接入 Venice。三种用法：
+
+| 入口 | 地址 | 鉴权 |
+|---|---|---|
+| 网页工作台 | `http://127.0.0.1:18790/` | 打开即用，不需要填 Key（见下） |
+| MCP | `http://127.0.0.1:18790/mcp` | `Authorization: Bearer <客户端 Key>` |
+| HTTP 接口 | `POST http://127.0.0.1:18790/v1/images/generations`、`GET /v1/images/models` | `Authorization: Bearer <客户端 Key>` |
+
+- 模型可以不填（用推荐的默认模型），也可以写「供应商/模型」指定走哪一家，与对话的约定一致
+- 每个模型的能力（尺寸怎么指定、支持哪些质量和参数、价格）见 MCP 的 `image_models` 或 `/v1/images/models`；模型不支持的参数会被忽略，供应商特有的参数通过 `params` 原样交给上游
+- HTTP 接口是 OpenAI Images 的形状，另有扩展键 `aspect_ratio`、`resolution`、`negative_prompt`、`seed`、`format`、`params`；默认回 `url`，`response_format=b64_json` 直接回内容
+- 图片默认保存到 `~/Library/Application Support/CodingBalance/images/`，MCP 可以用 `save_dir` 另存；最近 60 条记录可用 `image_recent` 查看、`image_delete` 删除
+- 生图请求会出现在「请求」页并带「生图」标签。图片余额不足（402）只回给这次请求，不会冷却账户
+- ZCode 的 MCP 配置可在「接入」页选「生图 MCP」直接复制；给 AI 用的说明见 `skills/image-studio/SKILL.md`，装到 `~/.agents/skills/` 即可
+- 网页工作台不要求填 Key：应用开启网关时自动创建一把「本地工作台」专用 Key（在「接入」页带「工作台」标记），网关在返回工作台页面时把它写进页面。这把 Key 只能用于生图与工作台接口，调不了对话；停用它工作台会提示怎么恢复，删除它下次开启网关会重新创建
+- **接新供应商**：实现 `ImageProviderAdapter` 的三个纯函数（目录翻译、请求翻译、响应解析），在 `InferenceEndpoints.image` 配上生图端点，再到 `ImageAdapters.table()` 登记。入口、工作台、skill、历史都不用改。方舟的适配器（OpenAI 形状）已就位，但它的图片接口地址尚未确认，没有启用
+
+### 应用命令行
+
+直接运行应用的可执行文件，可以不经过界面做两件事。用应用自己的进程来做，钥匙串条目才归应用所有：
+
+```bash
+APP=/Applications/CodingBalance.app/Contents/MacOS/CodingBalance
+"$APP" --issue-client-key "Claude Code"   # 新建一把客户端 Key，明文打印到标准输出
+"$APP" --register-login-item               # 注册为登录时启动，打印注册状态
+```
+
+应用运行期间用 `--issue-client-key` 签发的 Key 不用重启就能生效。登录时启动要求应用放在「应用程序」文件夹。网关的开关状态会记住：开着时退出应用，下次登录启动后网关自动开启。
 
 ![管理账户](docs/screenshots/settings.png)
 
@@ -95,7 +152,10 @@ python3 coding_balance.py selftest        # 校验签名实现
 - **签名**：按官方《签名方法》实现火山引擎 HMAC-SHA256（AK/SK → 逐级派生 kSigning）
 - **API**：`GetCodingPlanUsage`（公网 OpenAPI）、`GetAFPUsage`、`GetPersonalPlan`、`ListArkCodingPlanModel`、`ListFoundationModels`、`ListModelActivations`
 - **桌面端**：SwiftUI + AppKit `NSStatusItem`，无第三方依赖
+- **网关**：Network.framework 上的精简 HTTP/1.1 监听 + `URLSession` 流式转发；账户选择、会话粘性与冷却在 `GatewayRouter`（actor）里，界面状态在 `GatewayStore`
+- **测试**：`cd macos && swift test`。端到端测试在本机起模拟上游，不访问真实接口
 - **平台扩展**：`Provider` 协议抽象，`ProviderKind` / `makeProvider` 中注册新平台即可
+- **生图**：`Gateway/Images/`。`ImageRequest` / `ImageModelSpec` / `ImageResult` 是与供应商无关的统一模型；`ImageProviderAdapter` 约定某一家怎么调（`VeniceImageAdapter`、`OpenAIImagesAdapter`）；`ImageService` 管目录缓存、校验、落盘、历史；`ImageRoutes` 是各个入口（HTTP 接口、MCP、工作台静态页）。与对话不同，统一的生图接口会做一次「OpenAI 形状 ⇄ 供应商原生格式」的转换，原生路径仍可透传
 
 ## 版本更新历史
 

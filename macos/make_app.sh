@@ -22,6 +22,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp "AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# 生图工作台的静态页（由网关端口提供）
+cp -R "Resources/web" "$APP/Contents/Resources/web"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

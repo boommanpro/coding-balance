@@ -36,3 +36,27 @@ func makeProvider(_ kind: ProviderKind) -> Provider {
     case .venice: return VeniceProvider()
     }
 }
+
+// MARK: - 出网代理
+
+/// 把形如 http://127.0.0.1:7897 的代理地址应用到 URLSession 配置。
+/// 留空或无法解析时不做改动，跟随系统代理
+enum NetworkProxy {
+    static func apply(_ proxyURL: String?, to config: URLSessionConfiguration) {
+        let trimmed = proxyURL?.trimmingCharacters(in: .whitespaces) ?? ""
+        guard !trimmed.isEmpty,
+              let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host,
+              ["http", "https"].contains(scheme) else { return }
+        let port = url.port ?? (scheme == "https" ? 443 : 80)
+        config.connectionProxyDictionary = [
+            kCFNetworkProxiesHTTPEnable as String: true,
+            kCFNetworkProxiesHTTPProxy as String: host,
+            kCFNetworkProxiesHTTPPort as String: port,
+            kCFNetworkProxiesHTTPSEnable as String: true,
+            kCFNetworkProxiesHTTPSProxy as String: host,
+            kCFNetworkProxiesHTTPSPort as String: port,
+        ]
+    }
+}

@@ -40,8 +40,22 @@ struct Account: Codable, Identifiable, Hashable {
     /// 账单日（每月几号，1–31）。Venice 附赠额度与账户订阅绑定、按月刷新，但接口不下发该日期，
     /// 由用户按账户自定义；方舟各周期重置时间由接口下发，不使用
     var billingDay: Int? = nil
+    /// 推理凭据（方舟：API Key，调用走 Coding Plan 额度）。Venice 的 API Key 同时用于查询与转发，不用这个字段
+    var inferenceKey: String? = nil
+    /// 是否参与网关调度；旧数据缺省为参与（前提是配置了推理凭据）
+    var routingEnabled: Bool? = nil
 
     var isDisabled: Bool { disabled == true }
+
+    /// 网关转发用的凭据：方舟用推理 API Key，Venice 用 API Key
+    var inferenceSecret: String? {
+        let value = provider == .ark ? (inferenceKey ?? "") : (apiKey ?? "")
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// 是否参与网关调度：配置了推理凭据，且没有被关闭
+    var participatesInRouting: Bool { (routingEnabled ?? true) && inferenceSecret != nil }
 
     /// 当前所在的月度账单周期（未设置账单日时为 nil）
     var billingCycle: BillingCycle? {
@@ -66,6 +80,71 @@ struct Account: Codable, Identifiable, Hashable {
         case .ark: return abbreviate(accessKey)
         case .venice: return abbreviate(apiKey ?? "")
         }
+    }
+}
+
+// MARK: - 账户持久化（凭据不进 JSON）
+
+extension Account {
+    /// 凭据字段。统一存钥匙串，由 AccountStore 读写
+    enum SecretField: String, CaseIterable {
+        case accessKey, secretKey, apiKey, inferenceKey
+
+        /// 取账户在内存里的值
+        func value(of account: Account) -> String? {
+            switch self {
+            case .accessKey: return account.accessKey
+            case .secretKey: return account.secretKey
+            case .apiKey: return account.apiKey
+            case .inferenceKey: return account.inferenceKey
+            }
+        }
+
+        /// 写回账户的内存值（仅 AccountStore 加载时使用）
+        func set(_ value: String?, on account: inout Account) {
+            switch self {
+            case .accessKey: account.accessKey = value ?? ""
+            case .secretKey: account.secretKey = value ?? ""
+            case .apiKey: account.apiKey = value
+            case .inferenceKey: account.inferenceKey = value
+            }
+        }
+    }
+
+    /// accounts.json 里写入的字段
+    enum CodingKeys: String, CodingKey {
+        case id, name, provider, disabled, billingDay, routingEnabled
+    }
+
+    /// 旧版本把凭据明文放在同一文件里；钥匙串写不进去时 AccountStore 也会退回这种写法。
+    /// 这几个键只读不写，读到后由 AccountStore 迁入钥匙串
+    private enum LegacySecretKeys: String, CodingKey {
+        case accessKey, secretKey, apiKey, inferenceKey
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let legacy = try decoder.container(keyedBy: LegacySecretKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        provider = try container.decode(ProviderKind.self, forKey: .provider)
+        accessKey = try legacy.decodeIfPresent(String.self, forKey: .accessKey) ?? ""
+        secretKey = try legacy.decodeIfPresent(String.self, forKey: .secretKey) ?? ""
+        apiKey = try legacy.decodeIfPresent(String.self, forKey: .apiKey)
+        inferenceKey = try legacy.decodeIfPresent(String.self, forKey: .inferenceKey)
+        disabled = try container.decodeIfPresent(Bool.self, forKey: .disabled)
+        billingDay = try container.decodeIfPresent(Int.self, forKey: .billingDay)
+        routingEnabled = try container.decodeIfPresent(Bool.self, forKey: .routingEnabled)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(provider, forKey: .provider)
+        try container.encodeIfPresent(disabled, forKey: .disabled)
+        try container.encodeIfPresent(billingDay, forKey: .billingDay)
+        try container.encodeIfPresent(routingEnabled, forKey: .routingEnabled)
     }
 }
 

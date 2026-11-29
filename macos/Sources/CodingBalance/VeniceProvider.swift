@@ -238,21 +238,7 @@ final class VeniceProvider: Provider {
 
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
-        if !trimmed.isEmpty,
-           let url = URL(string: trimmed),
-           let scheme = url.scheme?.lowercased(),
-           let host = url.host,
-           ["http", "https"].contains(scheme) {
-            let port = url.port ?? (scheme == "https" ? 443 : 80)
-            config.connectionProxyDictionary = [
-                kCFNetworkProxiesHTTPEnable as String: true,
-                kCFNetworkProxiesHTTPProxy as String: host,
-                kCFNetworkProxiesHTTPPort as String: port,
-                kCFNetworkProxiesHTTPSEnable as String: true,
-                kCFNetworkProxiesHTTPSProxy as String: host,
-                kCFNetworkProxiesHTTPSPort as String: port,
-            ]
-        }
+        NetworkProxy.apply(trimmed, to: config)
         let session = URLSession(configuration: config)
         sessionCache[trimmed] = session
         return session

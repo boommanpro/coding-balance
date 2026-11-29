@@ -12,6 +12,7 @@ struct MenuBarView: View {
     enum MenuTab: String, CaseIterable, Identifiable {
         case balance = "额度"
         case models = "模型"
+        case gateway = "网关"
         var id: String { rawValue }
     }
 
@@ -35,6 +36,7 @@ struct MenuBarView: View {
                     switch tab {
                     case .balance: balanceContent
                     case .models: ModelsView()
+                    case .gateway: GatewayPanelView()
                     }
                 }
                 // 内容区始终略高于可视高度，保证可滚动以支持下拉刷新
