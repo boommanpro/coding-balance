@@ -91,6 +91,16 @@ enum RouteResolver {
     static func upstreamURL(base: URL, path: String, query: String?) -> URL? {
         URL(string: base.absoluteString + path + (query.map { "?" + $0 } ?? ""))
     }
+
+    /// 上游路径是不是「按模型寻址的推理端点」。只有这类端点上的 404 才说明这个账户没有这个模型；
+    /// 其他路径（比如地址多带了一段）的 404 只是路径打错了，与模型无关。
+    /// 必须整段匹配：/chat/completions/chat/completions 这种多了一截的也算路径错误
+    static func isModelAddressed(_ upstreamPath: String) -> Bool {
+        var rest = upstreamPath.lowercased()
+        if rest.hasPrefix("/v1/") { rest.removeFirst(3) }
+        return ["/chat/completions", "/completions", "/messages", "/responses", "/embeddings",
+                "/image/generate", "/images/generations"].contains(rest)
+    }
 }
 
 enum ModelRouting {

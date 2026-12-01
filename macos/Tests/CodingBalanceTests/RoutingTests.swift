@@ -176,4 +176,24 @@ final class RoutingTests: XCTestCase {
         let broken = RequestBodyParser.parse(Data("not json".utf8), headers: [])
         XCTAssertNil(broken.model)
     }
+
+    // MARK: 按模型寻址的端点
+
+    func testModelAddressedEndpointsAreMatchedExactly() {
+        for path in ["/v1/messages", "/chat/completions", "/completions", "/responses", "/embeddings",
+                     "/images/generations", "/image/generate"] {
+            XCTAssertTrue(RouteResolver.isModelAddressed(path), path)
+        }
+        // 多了一截、不是推理端点、或者只是模型管理的，都不算
+        for path in ["/chat/completions/chat/completions", "/models", "/models/some-model", "/foo", "/",
+                     "/v1/messages/count_tokens", ""] {
+            XCTAssertFalse(RouteResolver.isModelAddressed(path), path)
+        }
+        // 经入口路由转换后的上游路径
+        for entry in ["/v1/chat/completions", "/ark/openai/v1/chat/completions", "/venice/chat/completions",
+                      "/v1/messages", "/ark/anthropic/v1/messages", "/v1/responses"] {
+            let route = RouteResolver.resolve(path: entry)!
+            XCTAssertTrue(RouteResolver.isModelAddressed(route.upstreamPath), entry)
+        }
+    }
 }

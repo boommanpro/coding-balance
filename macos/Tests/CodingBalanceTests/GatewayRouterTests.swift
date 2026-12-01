@@ -210,6 +210,21 @@ final class GatewayRouterTests: XCTestCase {
         XCTAssertEqual(accounts(in: other).map(\.id), [a.id, b.id])
     }
 
+    func testNotFoundOnOtherPathsDoesNotLockTheModel() async {
+        let router = GatewayRouter(settings: GatewaySettings())
+        // 客户端把接口路径拼错了：上游回 404，但请求体里的模型本身没问题，不能锁
+        let decision = await router.noteFailure(accountID: a.id, model: "kimi-k2.6", sessionKey: nil, status: 404, text: "",
+                                                balance: nil, modelEndpoint: false)
+        XCTAssertFalse(decision.retry)
+        XCTAssertNil(decision.cooldownUntil)
+        XCTAssertEqual(decision.reason, "路径不存在")
+        let chat = RouteResolver.resolve(path: "/v1/chat/completions")!
+        let plan = await router.plan(route: chat, model: "kimi-k2.6", sessionKey: nil, snapshot: snapshot([a, b]))
+        XCTAssertEqual(accounts(in: plan).map(\.id), [a.id, b.id], "模型没有被锁，照常可用")
+        let view = await router.runtime(accountIDs: [a.id])
+        XCTAssertNil(view[a.id]?.cooldownUntil)
+    }
+
     func testSuccessClearsCooldown() async {
         let router = GatewayRouter(settings: GatewaySettings())
         _ = await router.noteFailure(accountID: a.id, model: "m", sessionKey: nil, status: 500, text: "", balance: nil)

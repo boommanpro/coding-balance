@@ -252,6 +252,22 @@ final class GatewayEndToEndTests: XCTestCase {
         }
     }
 
+    /// 客户端把接口路径拼进了基础地址，打到上游一个不存在的路径：404 原样返回，
+    /// 但不能把请求体里的模型当成不存在锁起来（曾经因此让一个正常模型被锁了 10 分钟）
+    func testNotFoundOnWrongPathDoesNotLockTheModel() async throws {
+        try await launch(accounts: [makeArkAccount("主号", inferenceKey: "key-a")])
+        upstream.reply(.json(status: 404, body: #"{"error":"Not found"}"#),
+                       forSecret: "key-a", method: "POST", path: "/chat/completions/chat/completions")
+        upstream.reply(.json(status: 200, body: #"{"choices":[]}"#), forSecret: "key-a", method: "POST", path: "/chat/completions")
+        let (status, data, _) = try await send("/v1/chat/completions/chat/completions", body: chatBody("hi"))
+        XCTAssertEqual(status, 404)
+        XCTAssertTrue(string(data).contains("Not found"))
+        await expectRecords(1)
+        XCTAssertEqual(store.requests.first?.attempts.first?.note, "路径不存在")
+        let (ok, _, _) = try await send("/v1/chat/completions", body: chatBody("hi"))
+        XCTAssertEqual(ok, 200, "同一个模型随后照常可用")
+    }
+
     func testUnknownRouteIs404() async throws {
         try await launch(accounts: [makeArkAccount("主号", inferenceKey: "key-a")])
         let (status, data, _) = try await send("/v1beta/models", method: "GET")

@@ -310,10 +310,11 @@ final class GatewayEngine: @unchecked Sendable {
                                                   route: route, request: upstreamRequest, model: model,
                                                   sessionKey: sessionKey, record: record, snapshot: snapshot,
                                                   settings: settings, writer: writer, started: started,
-                                                  balanceCooldown: !imageRoute)
+                                                  balanceCooldown: !imageRoute,
+                                                  modelEndpoint: RouteResolver.isModelAddressed(route.upstreamPath))
             record = finished
             eventSink(.finished(record))
-            log("请求完成 client=\(record.client) model=\(record.model) attempts=\(record.attempts.count) "
+            log("请求完成 client=\(record.client) \(request.head.method) \(path) model=\(record.model) attempts=\(record.attempts.count) "
                 + "status=\(record.status.map(String.init) ?? "-") \(record.totalMs)ms"
                 + (record.error.map { " error=\($0)" } ?? ""))
             return keepAlive
@@ -324,7 +325,7 @@ final class GatewayEngine: @unchecked Sendable {
     private func run(candidates: [GatewayRouter.Candidate], provider: ProviderKind, upstreamBase: URL, route: ResolvedRoute,
                      request: HTTPRequest, model: String?, sessionKey: String?, record base: RequestRecord,
                      snapshot: GatewayRouter.Snapshot, settings: GatewaySettings,
-                     writer: HTTPResponseWriter, started: Date, balanceCooldown: Bool) async -> (RequestRecord, Bool) {
+                     writer: HTTPResponseWriter, started: Date, balanceCooldown: Bool, modelEndpoint: Bool) async -> (RequestRecord, Bool) {
         var record = base
         var remaining = candidates
         let connectionTokens = request.head.connectionTokens
@@ -356,7 +357,7 @@ final class GatewayEngine: @unchecked Sendable {
                 let decision = await router.noteFailure(accountID: candidate.account.id, model: model,
                                                         sessionKey: sessionKey, status: status, text: text,
                                                         balance: snapshot.balances[candidate.account.id],
-                                                        balanceCooldown: balanceCooldown)
+                                                        balanceCooldown: balanceCooldown, modelEndpoint: modelEndpoint)
                 record.attempts.append(RequestAttempt(accountID: candidate.account.id, account: candidate.account.shortLabel,
                                                       status: status, elapsedMs: elapsedMs, note: decision.reason))
                 if status == 429 {

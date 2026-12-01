@@ -144,8 +144,10 @@ actor GatewayRouter {
         }
     }
 
+    /// - Parameter modelEndpoint: 这次请求打的是不是按模型寻址的推理端点。不是的话，404 只代表路径不存在，不锁模型
     func noteFailure(accountID: UUID, model: String?, sessionKey: String?, status: Int?,
-                     text: String?, balance: BalanceSnapshot?, balanceCooldown: Bool = true) -> FailureDecision {
+                     text: String?, balance: BalanceSnapshot?, balanceCooldown: Bool = true,
+                     modelEndpoint: Bool = true) -> FailureDecision {
         let now = Date()
         // 这个会话接下来会改走别的账户，解除对失败账户的绑定
         if let sessionKey, sessions[sessionKey]?.accountID == accountID {
@@ -180,6 +182,9 @@ actor GatewayRouter {
             // 图片通常单独计费：生图返回余额不足不代表这个账户接不了别的请求，不冷却、不转移
             if !balanceCooldown { return FailureDecision(retry: false, cooldownUntil: nil, reason: "余额不足") }
             return cool(TimeInterval(settings.credentialCooldownMinutes * 60), "余额不足")
+        case 404 where !modelEndpoint:
+            // 路径打错了（例如客户端把接口路径拼进了基础地址），与模型无关：原样交给客户端，不锁模型
+            return FailureDecision(retry: false, cooldownUntil: nil, reason: "路径不存在")
         case 404:
             // 这个账户没有该模型：只锁这个模型，不影响它接别的请求
             let until = now.addingTimeInterval(Self.modelLockDuration)
