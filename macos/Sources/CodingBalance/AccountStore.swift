@@ -12,6 +12,10 @@ final class AccountStore {
     private let secrets: SecretStore
     /// 最近一次有凭据没能存入钥匙串的说明；非 nil 时这些凭据仍以明文留在文件里，界面会提示
     private(set) var secretStorageError: String?
+    /// 钥匙串首次读入的结果：nil 表示读到了内容。启动日志带出去，账户显示「未配置 Key」时能查到根因
+    var keychainLoadStatus: String? {
+        (secrets as? KeychainStore)?.loadStatusDescription
+    }
 
     init(fileURL: URL? = nil, secrets: SecretStore = KeychainStore()) {
         if let fileURL {

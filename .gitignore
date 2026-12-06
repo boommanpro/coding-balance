@@ -16,3 +16,6 @@ config.ini
 # Local tooling state (never commit: may hold session plans or workspace keys)
 .video_agent/
 .zcode/
+
+# 前端构建依赖
+macos/web-src/node_modules/

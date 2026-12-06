@@ -33,6 +33,30 @@ struct ImageStepRange: Equatable, Codable {
     var max: Int
 }
 
+/// 模型的引用图能力：能不能带参考图，最多几张
+struct ImageReferenceCapability: Equatable, Codable {
+    /// 最多可带几张；0 表示这家明确不支持
+    var limit: Int
+    /// 能否逐张指定强度（风格参考）
+    var strength = false
+    /// 实际承接引用图的模型。带引用图时请求会切到它（比如同族的编辑模型），只用来展示
+    var via: String? = nil
+    /// 带引用图时能不能不指定比例、沿用首图的
+    var autoAspect = false
+    /// 带引用图时不生效的参数
+    var omits: [String] = []
+
+    var isSupported: Bool { limit > 0 }
+
+    init(limit: Int, strength: Bool = false, via: String? = nil, autoAspect: Bool = false, omits: [String] = []) {
+        self.limit = limit
+        self.strength = strength
+        self.via = via
+        self.autoAspect = autoAspect
+        self.omits = omits
+    }
+}
+
 /// 一个图片模型的统一能力描述
 struct ImageModelSpec: Identifiable, Equatable, Codable {
     var provider: ProviderKind
@@ -56,6 +80,8 @@ struct ImageModelSpec: Identifiable, Equatable, Codable {
     /// 价格说明，只用来展示
     var pricing: String? = nil
     var traits: [String] = []
+    /// 引用图能力。nil 表示这家没有声明，带不带都交给上游判断
+    var references: ImageReferenceCapability? = nil
     /// 供应商适配器推荐的默认模型
     var recommended = false
 
@@ -64,14 +90,144 @@ struct ImageModelSpec: Identifiable, Equatable, Codable {
     var ref: String { "\(provider.rawValue)/\(model)" }
 }
 
+/// 一张引用图：图生图、编辑或风格参考的输入
+struct ImageReference: Equatable {
+    /// 图片内容的来源：网关手里的字节，或交给上游自己去取的公网地址
+    enum Source: Equatable {
+        case data(Data)
+        case url(URL)
+    }
+
+    var source: Source
+    /// png / jpeg / webp；网址形式还不知道内容时为 nil
+    var format: String? = nil
+    /// 强度 0~1。只有声明支持强度的模型才会带上
+    var strength: Double? = nil
+
+    /// 单张引用图的上限
+    static let byteLimit = 10 * 1024 * 1024
+    /// 所有引用图加起来的上限：base64 之后还要连同提示词塞进上游 32MiB 的请求体上限
+    static let totalByteLimit = 20 * 1024 * 1024
+
+    var data: Data? {
+        if case .data(let data) = source { return data }
+        return nil
+    }
+    var byteCount: Int { data?.count ?? 0 }
+
+    /// 字节形式的引用图，格式按文件头判断
+    init(data: Data, strength: Double? = nil) {
+        self.source = .data(data)
+        self.format = ImageFormat.detect(data)
+        self.strength = strength
+    }
+
+    /// 网址形式的引用图
+    init(url: URL, strength: Double? = nil) {
+        self.source = .url(url)
+        self.strength = strength
+    }
+}
+
+/// 把请求里的引用图读成统一模型
+enum ImageReferenceParser {
+    /// 为什么读不出来。拼进「第 N 张引用图……」里
+    struct Failure: Error {
+        var reason: String
+    }
+
+    /// 请求里的一项可以是：
+    ///   - base64 字符串或 data URL（data:image/png;base64,…）
+    ///   - 本地图片的绝对路径，给能直接读到文件的本地工具用
+    ///   - http(s) 地址，由上游自己去取；这家供应商不收网址时在适配器那一步报错
+    ///   - { "image": 上面任意一种, "strength": 0~1 }
+    static func parse(_ value: Any) -> Result<ImageReference, Failure> {
+        if let object = value as? [String: Any] {
+            guard let image = object["image"] as? String else { return .failure(Failure(reason: "要写成 { \"image\": …, \"strength\": … }")) }
+            var strength: Double?
+            if let number = object["strength"] as? NSNumber { strength = min(max(number.doubleValue, 0), 1) }
+            return parse(image).map { reference in
+                var reference = reference
+                reference.strength = strength
+                return reference
+            }
+        }
+        guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+            return .failure(Failure(reason: "要写成字符串"))
+        }
+        if text.lowercased().hasPrefix("data:") {
+            // data:image/png;base64,……
+            guard let comma = text.firstIndex(of: ","), let data = Data(base64Encoded: String(text[text.index(after: comma)...]),
+                                                                      options: .ignoreUnknownCharacters),
+                  let format = ImageFormat.detect(data) else {
+                return .failure(Failure(reason: "不是能识别的图片 data URL"))
+            }
+            return checked(ImageReference(data: data), format: format)
+        }
+        let lower = text.lowercased()
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") {
+            guard let url = URL(string: text), url.host != nil else { return .failure(Failure(reason: "网址格式不对")) }
+            return .success(ImageReference(url: url))
+        }
+        // 先按裸 base64 试：能解出图片就是它。JPEG 的 base64 以「/9j/」开头、看着像路径，
+        // 所以不能先看开头的斜杠；而真正的路径解不出图片头
+        if let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters), let format = ImageFormat.detect(data) {
+            return checked(ImageReference(data: data), format: format)
+        }
+        if text.hasPrefix("/") {
+            return parseFile(text)
+        }
+        return .failure(Failure(reason: "不是 PNG / JPEG / WebP 图片"))
+    }
+
+    /// 读本地文件。只读普通文件，并且先看大小再读内容，免得路径填错时把一个大文件整个读进来
+    private static func parseFile(_ path: String) -> Result<ImageReference, Failure> {
+        let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true, let size = values.fileSize else {
+            return .failure(Failure(reason: "不是文件，或文件不存在：\(path)"))
+        }
+        guard size <= ImageReference.byteLimit else {
+            return .failure(Failure(reason: "文件超过单张 \(ImageReference.byteLimit / 1024 / 1024)MB 的上限"))
+        }
+        guard let data = try? Data(contentsOf: url), let format = ImageFormat.detect(data) else {
+            return .failure(Failure(reason: "不是 PNG / JPEG / WebP 图片：\(path)"))
+        }
+        return checked(ImageReference(data: data), format: format)
+    }
+
+    private static func checked(_ reference: ImageReference, format: String) -> Result<ImageReference, Failure> {
+        guard reference.byteCount <= ImageReference.byteLimit else {
+            return .failure(Failure(reason: "超过单张 \(ImageReference.byteLimit / 1024 / 1024)MB 的上限"))
+        }
+        var reference = reference
+        reference.format = format
+        return .success(reference)
+    }
+
+    /// 发给上游时用的地址：字节形式的写成 data URL，网址形式的原样
+    static func locator(_ reference: ImageReference) -> String {
+        switch reference.source {
+        case .url(let url): return url.absoluteString
+        case .data(let data):
+            return "data:image/\(reference.format == "jpeg" ? "jpeg" : reference.format ?? "png");base64," + data.base64EncodedString()
+        }
+    }
+}
+
 /// 一次生图请求（与供应商无关）
 struct ImageRequest {
     enum ParseError: LocalizedError {
         case missingPrompt
+        /// 第几张、什么问题
+        case reference(index: Int, reason: String)
+        case referencesTooLarge(limit: Int)
 
         var errorDescription: String? {
             switch self {
             case .missingPrompt: return "prompt 不能为空"
+            case .reference(let index, let reason): return "第 \(index) 张引用图\(reason)"
+            case .referencesTooLarge(let limit): return "引用图合计不能超过 \(limit / 1024 / 1024)MB"
             }
         }
     }
@@ -92,6 +248,8 @@ struct ImageRequest {
     var seed: Int? = nil
     /// 供应商特有的参数，由适配器决定哪些可以透传
     var params: [String: Any] = [:]
+    /// 引用图：图生图、编辑或风格参考的输入。模型支持时生效
+    var references: [ImageReference] = []
     /// 另存到哪个目录（绝对路径）。只对本地入口有意义，不进上游请求
     var saveDirectory: String? = nil
     /// 上游返回内容的形式：url / b64_json。只对 HTTP 接口有意义
@@ -103,7 +261,7 @@ struct ImageRequest {
     }
 
     /// 从 JSON 请求体读取：OpenAI Images 的字段，加上几个扩展键
-    /// （aspect_ratio、resolution、negative_prompt、seed、format、params）
+    /// （aspect_ratio、resolution、negative_prompt、seed、format、params、images）
     init(json: [String: Any]) throws {
         guard let prompt = json["prompt"] as? String, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ParseError.missingPrompt
@@ -129,6 +287,27 @@ struct ImageRequest {
         seed = Self.positiveInt(json["seed"])
         params = json["params"] as? [String: Any] ?? [:]
         responseFormat = json["response_format"] as? String
+        references = try Self.references(in: json)
+    }
+
+    /// 从「images」（数组）与「image」（单个或数组）两个键里读引用图，先 images 后 image。
+    /// HTTP 接口与 MCP 的参数名一致，两边共用
+    static func references(in json: [String: Any]) throws -> [ImageReference] {
+        var values: [Any] = json["images"] as? [Any] ?? []
+        if let single = json["image"], !(single is NSNull) { values += (single as? [Any]) ?? [single] }
+        var result: [ImageReference] = []
+        for (index, value) in values.enumerated() {
+            // 客户端常把没填的可选参数写成 null
+            if value is NSNull { continue }
+            switch ImageReferenceParser.parse(value) {
+            case .failure(let failure): throw ParseError.reference(index: index + 1, reason: failure.reason)
+            case .success(let reference): result.append(reference)
+            }
+        }
+        guard result.reduce(0, { $0 + $1.byteCount }) <= ImageReference.totalByteLimit else {
+            throw ParseError.referencesTooLarge(limit: ImageReference.totalByteLimit)
+        }
+        return result
     }
 
     /// 数字可能是整数、浮点或数字字符串；不是正整数返回 nil
@@ -214,7 +393,14 @@ enum ImageFormat {
     }
 }
 
-// MARK: - 历史记录与提示词
+// MARK: - 历史记录
+
+/// 一条历史里带的引用图
+struct ImageReferenceRecord: Codable, Equatable {
+    /// 预览地址：存在默认目录里的引用图是站内路径（/images/文件名），网址形式的就是那个网址
+    var image: String
+    var strength: Double? = nil
+}
 
 /// 一条生图历史
 struct ImageHistoryItem: Codable, Identifiable, Equatable {
@@ -241,44 +427,18 @@ struct ImageHistoryItem: Codable, Identifiable, Equatable {
     var files: [String]
     /// 存在默认目录里的文件对应的站内路径（/images/文件名），工作台用来显示缩略图
     var images: [String]
+    /// 保存到其他目录时在默认目录里留下的同名副本，随记录删除/裁剪一并清理
+    var copies: [String]? = nil
+    /// 这次带了的引用图。字节形式的会存一份到默认目录，回填与再次使用都靠它
+    var references: [ImageReferenceRecord]? = nil
     var inferenceMs: Int? = nil
     /// 发起请求的客户端 Key 名称
     var client: String
-}
+    /// 生成状态：nil（旧记录与已完成的）表示完成；"running" 后台还在生成；"failed" 生成失败
+    var status: String? = nil
+    /// status == "failed" 时的原因
+    var error: String? = nil
 
-/// 提示词库里的一条
-struct ImagePrompt: Codable, Identifiable, Equatable {
-    var id: String
-    var category: String
-    var title: String
-    var prompt: String
-    var negative: String? = nil
-    var tags: [String] = []
-
-    init(id: String, category: String, title: String, prompt: String, negative: String? = nil, tags: [String] = []) {
-        self.id = id
-        self.category = category
-        self.title = title
-        self.prompt = prompt
-        self.negative = negative
-        self.tags = tags
-    }
-
-    private enum CodingKeys: String, CodingKey { case id, category, title, prompt, negative, tags }
-
-    // 提示词库文件里 negative 和 tags 可能缺省
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(String.self, forKey: .id)
-        category = try container.decode(String.self, forKey: .category)
-        title = try container.decode(String.self, forKey: .title)
-        prompt = try container.decode(String.self, forKey: .prompt)
-        negative = try container.decodeIfPresent(String.self, forKey: .negative)
-        tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
-    }
-}
-
-struct ImagePromptCategory: Codable, Equatable {
-    var id: String
-    var name: String
+    /// 还在后台生成中的记录：界面据此显示进度，完成后才看得到图
+    var isRunning: Bool { status == "running" }
 }

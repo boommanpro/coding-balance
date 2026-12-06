@@ -59,7 +59,8 @@ final class AppState: NSObject, ObservableObject {
         if let command = Self.headlessCommand {
             runHeadless(command)
         }
-        log("App 启动，加载账户数=\(accounts.count)")
+        log("App 启动，加载账户数=\(accounts.count)，带凭据=\(accounts.filter { $0.inferenceSecret != nil }.count)，"
+            + "钥匙串=\(AccountStore.shared.keychainLoadStatus ?? "读取正常")")
         restoreActiveAccount()
         refreshLaunchAtLoginStatus()
         setupStatusItem()
@@ -768,6 +769,10 @@ extension AppState: GatewayContext {
     }
 
     func imageModelInfos(for accountID: UUID) -> [ModelInfo] {
+        modelInfos[accountID] ?? []
+    }
+
+    func modelInfos(for accountID: UUID) -> [ModelInfo] {
         modelInfos[accountID] ?? []
     }
 

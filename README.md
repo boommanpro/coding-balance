@@ -54,7 +54,7 @@
 - **多账户按额度调度**：策略可选「优先级」或「额度优先」；同一段对话固定走同一账户，账户用尽或出错时自动转移到下一个。额度快照显示某个窗口已用尽的账户不再被尝试，收到 429 会立即刷新额度
 - **客户端 Key**：每个工具单独一把，可停用、删除，泄露时不用换上游密钥
 - **请求日志**：每次请求走了哪个账户、状态码、耗时、是否发生转移、token 用量；不记录请求头、请求体和对话内容
-- **生图**：在同一套账户与客户端 Key 之上提供图片生成：OpenAI Images 形状的统一接口、MCP（`image_generate` 等 5 个工具）和网页工作台。入口只认与供应商无关的统一模型，接新供应商只需实现一个适配器。目前接入 Venice
+- **生图**：在同一套账户与客户端 Key 之上提供图片生成：OpenAI Images 形状的统一接口、MCP（`image_generate` 等 9 个工具，带提示词库检索、文生文优化提示词与参考图）和网页工作台。入口只认与供应商无关的统一模型，接新供应商只需实现一个适配器。目前接入 Venice
 - **凭据存钥匙串**：上游密钥与客户端 Key 都存在 macOS 钥匙串，账户配置文件里不再有明文
 - **模型速查**：弹窗「模型」页展示套餐可用模型及 QPS（≈RPM/60）、RPM/TPM 限流与单价
 - **自动刷新**：按平台差异化频率——方舟每 60 秒、Venice 每 20 分钟（可用 `defaults write com.codingbalance.menu codingbalance.refreshInterval.<平台> -int <秒>` 覆盖，默认优先）；支持 Coding Plan（百分比额度）与 Agent Plan（AFP 绝对值）
@@ -69,9 +69,9 @@
 3. 首次打开在「系统设置 → 隐私与安全性」允许，或右键应用 → 打开
 4. 点击菜单栏齿轮 ⚙ → 添加账户 → 填入 AK/SK → 测试连接 → 保存
 
-> 从 v1.5 及更早版本升级：首次启动会把凭据从 `accounts.json` 迁入 macOS 钥匙串，并重写该文件去掉明文。建议升级前先备份这个文件。应用是 ad-hoc 签名，每次重新构建后签名都会变，新版本第一次读取钥匙串时系统会要求授权，选「始终允许」。所有凭据合并在一个钥匙串条目里，所以每次重新构建只需授权一次。
+> 从 v1.5 及更早版本升级：首次启动会把凭据从 `accounts.json` 迁入 macOS 钥匙串，并重写该文件去掉明文。建议升级前先备份这个文件。应用用 Apple Development 身份签名（`make_app.sh` 自动找；找不到时退回 ad-hoc）：钥匙串条目按签名授权信任应用，签名不变就不用重新授权。从 ad-hoc 换到身份签名的那一次（或 ad-hoc 时代每次重新构建后的第一次）读取钥匙串时系统会要求授权，选「始终允许」——注意屏幕休眠时（dark wake）系统弹不出授权框，读取会失败并在应用日志里记 `In dark wake, no UI possible`，屏幕亮起来后重启应用再点即可。所有凭据合并在一个钥匙串条目里，所以只需授权一次。
 
-> 从源码构建：`cd macos && ./make_app.sh`（需 Swift 工具链）。
+> 从源码构建：`cd macos && ./make_app.sh`（需 Swift 工具链；装了 npm 时会同时构建工作台前端 `macos/web-src/`，没装就用仓库里已构建好的那一份）。
 
 ## 使用说明
 
@@ -111,10 +111,15 @@
 - 模型可以不填（用推荐的默认模型），也可以写「供应商/模型」指定走哪一家，与对话的约定一致
 - 每个模型的能力（尺寸怎么指定、支持哪些质量和参数、价格）见 MCP 的 `image_models` 或 `/v1/images/models`；模型不支持的参数会被忽略，供应商特有的参数通过 `params` 原样交给上游
 - HTTP 接口是 OpenAI Images 的形状，另有扩展键 `aspect_ratio`、`resolution`、`negative_prompt`、`seed`、`format`、`params`；默认回 `url`，`response_format=b64_json` 直接回内容
-- 图片默认保存到 `~/Library/Application Support/CodingBalance/images/`，MCP 可以用 `save_dir` 另存；最近 60 条记录可用 `image_recent` 查看、`image_delete` 删除
+- 上游生成一般要 30～90 秒。`image_generate` 默认同步等 20 秒，没完成会返回 `task_id`，改调 `get_image_result` 继续等，不要重复提交
+- **参考图**：`images`（或单张的 `image`）可以写本机文件的绝对路径、base64、http(s) 网址或带 `strength` 的对象，用来照着一张图改、合成几张图、按风格出图。能不能带、最多几张、带图时哪些参数不生效，看 `image_models` 返回的 `references`；超了张数或模型不支持直接回 400
+- **提示词库**：随应用打包 awesome-gpt-image-2 的 546 个案例（MIT，带预览图、作者与原帖地址）、22 份写法指南和 41 条精选预设。工作台左上角点「更新」可以让网关从七个开源仓库拉最新的内容（再加 awesome-prompts、awesome-gpt4o-images、Awesome-Nano-Banana-images、Awesome-Seedream-Four-Images、awesome-nanobanana-pro、awesome-gpt-image-2-API-and-Prompts，许可见内置文档），一共一千四百多条；导入的那份存在数据目录的 `image-prompt-library/`。写提示词之前先用 `image_prompt_search` 找同类案例、`image_prompt_get` 取全文、相似案例与指南，在现成的写法上改
+- **AI 优化提示词**：文生文——把一条提示词交给对话模型，拿回一条新的提示词。最常用的方向是「套用风格，嵌入指定内容」：看中一条案例的写法，写上要画的内容，新提示词沿用它的语言、结构与技术要求，画面换成你指定的；其余方向（丰富细节、提升真实感、优化构图、强化风格、光影氛围、精简、文字排版、检查修正、译成英文、自定义要求）在原提示词上润色。用来改写的对话模型只有 `deepseek-v4-1-flash-1017`（默认）与 `claude-opus-5-5`。MCP 用 `image_prompt_refine`，工作台点提示词框右上角的「AI 优化」。每次优化按对话模型的 token 计费，照常记进「请求」页
+- 图片默认保存到 `~/Library/Application Support/CodingBalance/images/`，MCP 可以用 `save_dir` 另存（默认目录留一份副本，工作台的历史才看得到）；最近 500 条记录可用 `image_recent` 查看、`image_delete` 删除
 - 生图请求会出现在「请求」页并带「生图」标签。图片余额不足（402）只回给这次请求，不会冷却账户
 - ZCode 的 MCP 配置可在「接入」页选「生图 MCP」直接复制；给 AI 用的说明见 `skills/image-studio/SKILL.md`，装到 `~/.agents/skills/` 即可
-- 网页工作台不要求填 Key：应用开启网关时自动创建一把「本地工作台」专用 Key（在「接入」页带「工作台」标记），网关在返回工作台页面时把它写进页面。这把 Key 只能用于生图与工作台接口，调不了对话；停用它工作台会提示怎么恢复，删除它下次开启网关会重新创建
+- 网页工作台：左侧提示词库即时搜索、按段修改与借鉴相似提示词；中间是提示词、参考图（选文件 / 拖入 / 粘贴 / 从结果或历史取）与结果；右侧参数随模型能力变化。「AI 优化」面板把提示词交给对话模型按选定方向改写，结果留成版本，满意再填回提示词框。草稿自动保存，历史点一条即可回填；结果、历史与提示词库里的图可以放大看，提示词库还能看原图。界面为亮色主题，用 React + Semi UI 构建（源码在 `macos/web-src/`，`npm run dev` 起开发服务器、`npm run build` 构建进 `Resources/web`）。
+- 网页工作台不要求填 Key：应用开启网关时自动创建一把「本地工作台」专用 Key（在「接入」页带「工作台」标记），网关在返回工作台页面时把它写进页面。这把 Key 只能用于生图与工作台接口，直接调不了对话（工作台里的「AI 优化」经由网关调用对话模型）；停用它工作台会提示怎么恢复，删除它下次开启网关会重新创建
 - **接新供应商**：实现 `ImageProviderAdapter` 的三个纯函数（目录翻译、请求翻译、响应解析），在 `InferenceEndpoints.image` 配上生图端点，再到 `ImageAdapters.table()` 登记。入口、工作台、skill、历史都不用改。方舟的适配器（OpenAI 形状）已就位，但它的图片接口地址尚未确认，没有启用
 
 ### 应用命令行
@@ -155,7 +160,7 @@ python3 coding_balance.py selftest        # 校验签名实现
 - **网关**：Network.framework 上的精简 HTTP/1.1 监听 + `URLSession` 流式转发；账户选择、会话粘性与冷却在 `GatewayRouter`（actor）里，界面状态在 `GatewayStore`
 - **测试**：`cd macos && swift test`。端到端测试在本机起模拟上游，不访问真实接口
 - **平台扩展**：`Provider` 协议抽象，`ProviderKind` / `makeProvider` 中注册新平台即可
-- **生图**：`Gateway/Images/`。`ImageRequest` / `ImageModelSpec` / `ImageResult` 是与供应商无关的统一模型；`ImageProviderAdapter` 约定某一家怎么调（`VeniceImageAdapter`、`OpenAIImagesAdapter`）；`ImageService` 管目录缓存、校验、落盘、历史；`ImageRoutes` 是各个入口（HTTP 接口、MCP、工作台静态页）。与对话不同，统一的生图接口会做一次「OpenAI 形状 ⇄ 供应商原生格式」的转换，原生路径仍可透传
+- **生图**：`Gateway/Images/`。`ImageRequest` / `ImageModelSpec` / `ImageResult` 是与供应商无关的统一模型；`ImageProviderAdapter` 约定某一家怎么调（`VeniceImageAdapter`、`OpenAIImagesAdapter`）；`ImageService` 管目录缓存、校验、落盘、历史、提示词库与收藏；`ImagePromptSources` / `ImagePromptLibraryBuilder` / `ImagePromptUpdater` 把七个开源仓库的内容解析、合成成提示词库，并在应用里更新；`ImagePrompts.swift` 是提示词库的类型与检索（HTTP、MCP 与工作台共用同一套打分）；`ImageRoutes` 是各个入口（HTTP 接口、MCP、工作台静态页）；`ImageRefine.swift` 是提示词二次优化的方向、消息组装与结果清洗，发请求的 `GatewayEngine+Chat.swift` 是网关自己发起对话的通道。与对话不同，统一的生图接口会做一次「OpenAI 形状 ⇄ 供应商原生格式」的转换，原生路径仍可透传
 
 ## 版本更新历史
 

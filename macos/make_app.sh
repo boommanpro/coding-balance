@@ -11,6 +11,19 @@ APP_VERSION="$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 echo "==> 版本 $APP_VERSION ($BUILD_NUMBER)"
 
+# 生图工作台的前端（React + Semi UI）：源码在 web-src，构建产物写进 Resources/web，随应用打包。
+# 装了 npm 就重新构建；没装就沿用 Resources/web 里已有的那一份
+if command -v npm >/dev/null 2>&1; then
+    echo "==> npm run build（工作台前端）"
+    (
+        cd web-src
+        [ -d node_modules ] || npm ci --no-audit --no-fund
+        npm run build
+    )
+else
+    echo "==> 没有找到 npm：沿用 Resources/web 里已有的工作台"
+fi
+
 echo "==> swift build -c release"
 swift build -c release
 
@@ -63,8 +76,17 @@ sed -i '' -e "s/__APP_VERSION__/$APP_VERSION/" -e "s/__BUILD_NUMBER__/$BUILD_NUM
 
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-echo "==> codesign (ad-hoc)"
-codesign --force --sign - "$APP" >/dev/null 2>&1
+# 签名。优先用 Apple Development 身份：授权（DR）稳定为「团队 + Bundle ID」，钥匙串条目按 DR 信任应用，
+# 以后重新构建、替换 app 都不再弹钥匙串授权框。没有身份时退回 ad-hoc——那样每次重新构建后
+# 新签名第一次读钥匙串都要用户在弹框里点一次「始终允许」
+SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | awk '{print $2}' | head -1)"
+if [ -n "$SIGN_IDENTITY" ]; then
+    echo "==> codesign (Apple Development: $SIGN_IDENTITY)"
+    codesign --force --sign "$SIGN_IDENTITY" "$APP" >/dev/null 2>&1
+else
+    echo "==> codesign (ad-hoc：未找到 Apple Development 身份，重新构建后第一次读钥匙串会弹一次授权)"
+    codesign --force --sign - "$APP" >/dev/null 2>&1
+fi
 
 echo "已生成：$(pwd)/$APP"
 echo "启动：open $(pwd)/$APP"

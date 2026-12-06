@@ -29,6 +29,8 @@ final class KeychainStore: SecretStore {
     private var loaded = false
     /// 读取失败（例如用户拒绝了授权）。此时不允许写入，免得用不完整的内容覆盖钥匙串
     private var loadError: Error?
+    /// 首次读入的结果，给日志用：nil 表示读到了内容；字符串说明为什么没有内容
+    private(set) var loadStatusDescription: String?
 
     private struct Blob: Codable {
         /// 账户 UUID → 字段名 → 值
@@ -95,7 +97,8 @@ final class KeychainStore: SecretStore {
 
     // MARK: 内部（调用方已持有 lock）
 
-    /// 读入并缓存钥匙串内容。没有条目或读不出来都按空内容处理，读不出来时记下错误
+    /// 读入并缓存钥匙串内容。没有条目或读不出来都按空内容处理，读不出来时记下错误。
+    /// 结果写进 loadStatusDescription（AppState 启动时会带进应用日志）：读不出来时账户会显示「未配置 Key」，不留痕就查不到根因
     private func loadLocked() -> Blob {
         if loaded { return cache ?? Blob() }
         loaded = true
@@ -108,14 +111,21 @@ final class KeychainStore: SecretStore {
         case errSecSuccess:
             guard let data = item as? Data, let blob = try? JSONDecoder().decode(Blob.self, from: data) else {
                 loadError = KeychainError(status: errSecDecode)
+                loadStatusDescription = "条目内容解析失败（errSecDecode）"
+                NSLog("[CodingBalance] 钥匙串条目读出来了但内容解析失败（errSecDecode）")
                 return Blob()
             }
+            loadStatusDescription = nil
             cache = blob
             return blob
         case errSecItemNotFound:
+            loadStatusDescription = "条目不存在（首次使用，写入时会创建）"
             return Blob()
         default:
             loadError = KeychainError(status: status)
+            loadStatusDescription = "读取失败（\(status)）：\(SecCopyErrorMessageString(status, nil) as String? ?? "未知错误")。" 
+                + "重新构建后的新签名第一次读取需要用户在钥匙串授权框里点「始终允许」；本次进程内不再重试，重启应用再试"
+            NSLog("[CodingBalance] \(loadStatusDescription ?? "")")
             return Blob()
         }
     }
@@ -123,6 +133,12 @@ final class KeychainStore: SecretStore {
     private func updateLocked(_ change: (inout Blob) -> Void) throws {
         if let loadError { throw loadError }
         var blob = loadLocked()
+        // 首次写入前的保险：条目可能存在但内容读不出来（钥匙串授权被拒时，读取会伪装成「条目不存在」）。
+        // 存在性查询不需要数据授权，查得到就说明真有条目——这时直接更新会把空内容盖掉真实凭据，拒绝执行
+        if cache == nil, Self.itemExists(query: baseQuery()) {
+            throw KeychainError(overwriteDenied: "钥匙串里已有本应用的凭据条目，但当前读不出内容（多半缺一次钥匙串授权）。"
+                + "拒绝覆盖写入，以免丢掉已有的账户凭据与客户端 Key。请先在正常运行的界面里完成钥匙串授权，再重试")
+        }
         change(&blob)
         let data = try JSONEncoder().encode(blob)
         let query = baseQuery()
@@ -141,6 +157,14 @@ final class KeychainStore: SecretStore {
         cache = blob
     }
 
+    /// 条目存在性检查：只查有没有，不取内容，不需要数据授权
+    private static func itemExists(query: [String: Any]) -> Bool {
+        var probe = query
+        probe[kSecMatchLimit as String] = kSecMatchLimitOne
+        var found: CFTypeRef?
+        return SecItemCopyMatching(probe as CFDictionary, &found) == errSecSuccess
+    }
+
     private func baseQuery() -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -152,8 +176,20 @@ final class KeychainStore: SecretStore {
 
 struct KeychainError: LocalizedError {
     let status: OSStatus
+    /// 覆盖被拒绝时的说明：status 此时无意义，错误描述以 message 为准
+    private var message: String?
+
+    init(status: OSStatus) {
+        self.status = status
+    }
+
+    init(overwriteDenied message: String) {
+        self.status = errSecAuthFailed
+        self.message = message
+    }
 
     var errorDescription: String? {
+        if let message { return message }
         let reason = SecCopyErrorMessageString(status, nil) as String? ?? "未知错误"
         return "钥匙串操作失败（\(status)）：\(reason)"
     }

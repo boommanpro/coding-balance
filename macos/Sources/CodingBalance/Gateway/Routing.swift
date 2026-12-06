@@ -99,7 +99,7 @@ enum RouteResolver {
         var rest = upstreamPath.lowercased()
         if rest.hasPrefix("/v1/") { rest.removeFirst(3) }
         return ["/chat/completions", "/completions", "/messages", "/responses", "/embeddings",
-                "/image/generate", "/images/generations"].contains(rest)
+                "/image/generate", "/image/multi-edit", "/images/generations", "/images/edits"].contains(rest)
     }
 }
 

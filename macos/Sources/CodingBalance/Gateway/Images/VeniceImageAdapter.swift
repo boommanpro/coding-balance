@@ -3,14 +3,18 @@ import Foundation
 // MARK: - Venice 适配器
 //
 // Venice 的生图接口：
-//   GET  /models?type=image   模型目录，model_spec.constraints 里是每个模型的尺寸能力
-//   POST /image/generate      请求体里的 variants、aspect_ratio、resolution、steps 等都是 Venice 自己的字段
-// 这两份格式只出现在这个文件里；对外的统一模型见 ImageModels.swift
+//   GET  /models?type=image     模型目录，model_spec.constraints 里是每个模型的尺寸能力
+//   GET  /models?type=inpaint   编辑模型目录：哪些模型能带图、最多几张
+//   POST /image/generate        文生图。请求体里的 variants、aspect_ratio、resolution、steps 等都是 Venice 自己的字段；
+//                               支持风格参考的模型在这里带 style_references
+//   POST /image/multi-edit      带引用图：切到同族的编辑模型（生图模型名加 -edit），成功时直接回图片文件
+// 这些格式只出现在这个文件里；对外的统一模型见 ImageModels.swift
 
 struct VeniceImageAdapter: ImageProviderAdapter {
     let provider = ProviderKind.venice
     /// 必须显式写成 String?：写成 String 与协议里的可选类型不完全匹配，会被悄悄换成默认的 nil
     let catalogPath: String? = "/models?type=image"
+    let extraCatalogPaths: [String] = ["/models?type=inpaint"]
 
     /// Venice 推荐的默认模型
     static let recommendedModel = "gpt-image-2-5-flare"
@@ -18,17 +22,44 @@ struct VeniceImageAdapter: ImageProviderAdapter {
     static let passthroughKeys: Set<String> = [
         "steps", "cfg_scale", "style_preset", "enhance", "embed", "hide_watermark", "safe_mode",
     ]
+    static let editPath = "/image/multi-edit"
+    /// 编辑模型的 id：生图模型名加后缀。个别对不上的在这里写死
+    static let editSuffix = "-edit"
+    static let editAliases = ["kling-v4-text-to-image": "kling-v4-image-edit", "grok-imagine-image": "grok-imagine-edit"]
+    /// 编辑模型目录里没写最多能带几张时的上限
+    static let defaultEditInputs = 3
+    /// 带引用图时由编辑模型承接：它的接口对字段有白名单，随机种子、负面提示词和采样参数一概不传
+    static let editOmits = ["seed", "negative_prompt", "steps", "cfg_scale", "style_preset", "hide_watermark"]
 
     // MARK: 目录
 
     func modelSpecs(fromCatalog data: Data) -> [ImageModelSpec] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let items = root["data"] as? [[String: Any]] else { return [] }
+        modelSpecs(fromCatalog: data, extraCatalogs: [:])
+    }
+
+    func modelSpecs(fromCatalog data: Data, extraCatalogs: [String: Data]) -> [ImageModelSpec] {
+        guard let items = Self.entries(data) else { return [] }
+        // 编辑模型目录拉不到时是空的：主目录照常可用，只是不知道哪些模型能带引用图
+        let edits = extraCatalogPaths.compactMap { extraCatalogs[$0] }.last.flatMap(Self.entries) ?? []
+        var availableEdits: [String: [String: Any]] = [:]
+        for edit in edits where !Self.isOffline(edit) {
+            if let id = edit["id"] as? String { availableEdits[id] = edit }
+        }
         var seen = Set<String>()
         return items.compactMap { item -> ImageModelSpec? in
-            guard let spec = Self.spec(item), seen.insert(spec.model).inserted else { return nil }
+            guard var spec = Self.spec(item), seen.insert(spec.model).inserted else { return nil }
+            spec.references = Self.referenceCapability(of: item, model: spec.model, edits: availableEdits)
             return spec
         }
+    }
+
+    private static func entries(_ data: Data) -> [[String: Any]]? {
+        (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] as? [[String: Any]]
+    }
+
+    /// 目录条目是否离线。生图目录写在外层，编辑目录写在 model_spec 里
+    private static func isOffline(_ item: [String: Any]) -> Bool {
+        (item["offline"] as? Bool) == true || (item["model_spec"] as? [String: Any])?["offline"] as? Bool == true
     }
 
     private static func spec(_ item: [String: Any]) -> ImageModelSpec? {
@@ -82,10 +113,35 @@ struct VeniceImageAdapter: ImageProviderAdapter {
             supportsSeed: true,
             maxVariants: 4,
             promptLimit: (constraints["promptCharacterLimit"] as? NSNumber)?.intValue ?? 2000,
-            offline: (item["offline"] as? Bool) ?? false,
+            offline: isOffline(item),
             pricing: pricingNote(modelSpec["pricing"] as? [String: Any] ?? [:]),
             traits: modelSpec["traits"] as? [String] ?? [],
             recommended: id == recommendedModel)
+    }
+
+    /// 引用图走哪条路：优先切到同族的编辑模型（能带多张、真正按图改），
+    /// 没有的话看这家在生图接口上是否支持风格参考，都不行就是明确不支持
+    private static func referenceCapability(of item: [String: Any], model: String,
+                                            edits: [String: [String: Any]]) -> ImageReferenceCapability {
+        let modelSpec = item["model_spec"] as? [String: Any] ?? [:]
+        let constraints = modelSpec["constraints"] as? [String: Any] ?? [:]
+        // wan-2-7-pro-text-to-image 的编辑模型叫 wan-2-7-pro-edit：先按原名找，再去掉「text-to-image」找一次
+        let candidates = [model + editSuffix, model.replacingOccurrences(of: "-text-to-image", with: "") + editSuffix,
+                          editAliases[model]].compactMap { $0 }
+        if let edit = candidates.first(where: { edits[$0] != nil }), let entry = edits[edit] {
+            let editConstraints = (entry["model_spec"] as? [String: Any])?["constraints"] as? [String: Any] ?? [:]
+            return ImageReferenceCapability(
+                limit: max(1, (editConstraints["maxInputImages"] as? NSNumber)?.intValue ?? defaultEditInputs),
+                via: edit,
+                autoAspect: (editConstraints["aspectRatios"] as? [String] ?? []).contains("auto"),
+                omits: editOmits)
+        }
+        if modelSpec["supportsStyleReferences"] as? Bool == true {
+            return ImageReferenceCapability(
+                limit: max(1, (constraints["maxStyleReferences"] as? NSNumber)?.intValue ?? 1),
+                strength: constraints["supportsStyleReferenceStrength"] as? Bool == true)
+        }
+        return ImageReferenceCapability(limit: 0)
     }
 
     /// 「1K $0.03–0.07 · 2K $0.04–0.15」或「$0.03/张」
@@ -109,13 +165,26 @@ struct VeniceImageAdapter: ImageProviderAdapter {
 
     // MARK: 请求
 
-    func upstreamRequest(_ request: ImageRequest, model: ImageModelSpec) throws -> (path: String, body: Data) {
+    func upstreamRequest(_ request: ImageRequest, model: ImageModelSpec) throws -> NativeImageRequest {
         guard model.provider == provider else { throw ImageAdapterError.providerMismatch }
+        if !request.references.isEmpty {
+            // 能不能带、带几张在整理请求时已经按能力校验过；走到这里还不支持，说明是绕过校验直接调适配器
+            guard let capability = model.references, capability.isSupported else {
+                throw ImageAdapterError.referencesUnsupported(model.ref)
+            }
+            return try referenceRequest(request, model: model, capability: capability)
+        }
+        var body = generationBody(request, model: model)
+        body["variants"] = min(max(1, request.count), model.maxVariants)
+        return NativeImageRequest(path: "/image/generate", body: try JSONSerialization.data(withJSONObject: body))
+    }
+
+    /// 文生图的请求体（张数除外）
+    private func generationBody(_ request: ImageRequest, model: ImageModelSpec) -> [String: Any] {
         var body: [String: Any] = [
             "model": model.model,
             "prompt": request.prompt,
             "format": request.format ?? "png",
-            "variants": min(max(1, request.count), model.maxVariants),
         ]
         switch model.sizing {
         case .tiered(let aspects, let tiers, let defaultAspect, let defaultTier):
@@ -147,7 +216,36 @@ struct VeniceImageAdapter: ImageProviderAdapter {
         if let seed = request.seed, model.supportsSeed {
             body["seed"] = min(999_999_999, max(0, seed))
         }
-        return ("/image/generate", try JSONSerialization.data(withJSONObject: body))
+        return body
+    }
+
+    /// 带引用图的请求
+    private func referenceRequest(_ request: ImageRequest, model: ImageModelSpec,
+                                  capability: ImageReferenceCapability) throws -> NativeImageRequest {
+        if let edit = capability.via {
+            // 多图编辑：第一张是底图，其余是图层或参考。字段有白名单，多一个都会被拒
+            var body: [String: Any] = [
+                "modelId": edit,
+                "prompt": request.prompt,
+                "images": request.references.map(ImageReferenceParser.locator),
+                "output_format": request.format ?? "png",
+            ]
+            if let aspect = request.aspectRatio { body["aspect_ratio"] = aspect }
+            if let resolution = request.resolution { body["resolution"] = resolution }
+            if let quality = request.quality { body["quality"] = quality }
+            body["safe_mode"] = request.params["safe_mode"] as? Bool ?? false
+            return NativeImageRequest(path: Self.editPath, body: try JSONSerialization.data(withJSONObject: body),
+                                      binaryResponse: true)
+        }
+        // 风格参考：仍在生图接口上，其余参数照常
+        var body = generationBody(request, model: model)
+        body["variants"] = min(max(1, request.count), model.maxVariants)
+        body["style_references"] = request.references.map { reference in
+            var entry: [String: Any] = ["image": ImageReferenceParser.locator(reference)]
+            if let strength = reference.strength { entry["strength"] = strength }
+            return entry
+        }
+        return NativeImageRequest(path: "/image/generate", body: try JSONSerialization.data(withJSONObject: body))
     }
 
     // MARK: 响应

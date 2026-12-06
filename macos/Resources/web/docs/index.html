@@ -6,19 +6,21 @@
   <title>Coding Balance · 生图使用文档</title>
   <style>
     :root {
-      --bg: #0b0e14; --panel: #141926; --panel-2: #1a2132; --border: #263048;
-      --text: #e6ebf5; --muted: #8b96ad; --accent: #7c5cff; --accent-2: #22d3ee;
-      --ok: #4ade80; --warn: #fbbf24;
+      color-scheme: light;
+      --bg: #f3f4f8; --panel: #ffffff; --panel-2: #f4f5f9; --border: #e1e4eb;
+      --text: #1d2330; --muted: #626a7c; --accent: #6d4aff; --accent-2: #0e7490;
+      --ok: #15803d; --warn: #b45309;
+      --shadow: 0 1px 2px rgba(29, 35, 48, .04), 0 6px 24px rgba(29, 35, 48, .06);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-      background: radial-gradient(1200px 600px at 80% -10%, #1b2340 0%, var(--bg) 55%);
+      background: radial-gradient(1200px 600px at 80% -10%, #e8ebf8 0%, var(--bg) 55%);
       color: var(--text); line-height: 1.7;
     }
     header {
       display: flex; align-items: center; gap: 16px; padding: 12px 20px;
-      border-bottom: 1px solid var(--border); background: rgba(11,14,20,.8);
+      border-bottom: 1px solid var(--border); background: rgba(255,255,255,.82);
       backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
     }
     .logo { font-size: 18px; font-weight: 700; }
@@ -26,7 +28,7 @@
     header .spacer { flex: 1; }
     .btn {
       display: inline-block; padding: 6px 14px; border-radius: 10px; font-size: 13px;
-      color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--panel);
     }
     .btn:hover { border-color: var(--accent); }
     nav { max-width: 960px; margin: 20px auto 0; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -38,7 +40,7 @@
     main { max-width: 960px; margin: 16px auto 60px; padding: 0 20px; }
     section {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 20px 24px; margin-bottom: 20px; scroll-margin-top: 70px;
+      padding: 20px 24px; margin-bottom: 20px; scroll-margin-top: 70px; box-shadow: var(--shadow);
     }
     h1 { font-size: 22px; margin: 0 0 4px; }
     h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
@@ -47,10 +49,10 @@
     .muted { color: var(--muted); font-size: 13px; }
     code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 13px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
     pre {
-      background: #0e1220; border: 1px solid var(--border); border-radius: 10px;
+      background: #f6f7fb; border: 1px solid var(--border); border-radius: 10px;
       padding: 14px 16px; overflow-x: auto; margin: 10px 0;
     }
-    pre code { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6; color: #c9d4ee; }
+    pre code { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6; color: #2b3245; }
     table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; white-space: nowrap; }
@@ -75,8 +77,11 @@
     <a href="#tools">③ MCP 工具</a>
     <a href="#http">④ HTTP 接口</a>
     <a href="#model">⑤ 模型与参数</a>
-    <a href="#security">⑥ 安全说明</a>
-    <a href="#faq">⑦ 常见问题</a>
+    <a href="#refs">⑥ 参考图</a>
+    <a href="#prompts">⑦ 提示词库</a>
+    <a href="#refine">⑧ AI 优化提示词</a>
+    <a href="#security">⑨ 安全说明</a>
+    <a href="#faq">⑩ 常见问题</a>
   </nav>
 
   <main>
@@ -85,7 +90,7 @@
       <p>生图能力由 Coding Balance 的本地网关提供：网关拿着账户里的真实凭据去调供应商，本地工具只拿一把可以随时停用的<strong>客户端 Key</strong>。同一个入口可以接多家供应商，以后加供应商不需要改工具。</p>
       <table>
         <tr><th>形态</th><th>入口</th><th>适合谁</th></tr>
-        <tr><td>Web 工作台</td><td><a href="/">网关地址</a></td><td>手动调参生图、提示词库、历史记录</td></tr>
+        <tr><td>Web 工作台</td><td><a href="/">网关地址</a></td><td>手动调参生图、连续提交多单不用等、带参考图改图、提示词库、AI 优化提示词、历史记录</td></tr>
         <tr><td>MCP（Streamable HTTP）</td><td><code>网关地址/mcp</code></td><td>ZCode、Claude、Cursor 等让 AI 直接生图</td></tr>
         <tr><td>HTTP 接口</td><td><code>POST /v1/images/generations</code></td><td>脚本、程序、批处理</td></tr>
       </table>
@@ -97,7 +102,11 @@
       <ol class="steps">
         <li>在 Coding Balance 里确认网关已开启，且至少有一家供应商的账户填了推理凭据、打开了「调度」。</li>
         <li>打开本页。工作台打开即用，不需要填 Key：Coding Balance 自动提供一把「本地工作台」专用 Key（在「接入」页带「工作台」标记），网关在返回这个页面时已经带上了。</li>
-        <li>选模型、填提示词、点「生成图像」。图片默认保存到 <code>~/Library/Application Support/CodingBalance/images/</code>。</li>
+        <li>选模型、填提示词、点「生成图像」。提交马上排进后台（历史里先出现一条「生成中」），不用等它跑完就能接着改提示词、发下一单；好了会自动显示并通知。图片默认保存到 <code>~/Library/Application Support/CodingBalance/images/</code>。</li>
+        <li>不知道怎么写提示词：左侧提示词库里搜一条同类案例（按 <code>/</code> 或 <code>⌘K</code> 直接到搜索框），点开后能分段修改、借鉴相似提示词里的句子、填作者留的变量，改完点「填入」。</li>
+        <li>想让 AI 帮着改：点提示词框右上角的「AI 优化」，选一个方向（保留写法、画面换成你指定的内容，或者补细节、更真实、改构图、精简、译成英文……），再点「开始优化」，满意就把结果填回提示词框。见 ⑧。</li>
+        <li>想照着一张图改：把图拖进窗口、直接 <code>⌘V</code> 粘贴，或点某条历史的「用作参考图」。带图时宽高比默认跟随第一张图。</li>
+        <li>提示词库不止随应用打包的那几百条：点左上角的「更新」，网关会从七个开源仓库把最新的案例拉进来（一千多条），见 ⑦。点结果、历史或提示词库里的图可以放大看，提示词库里还能看原图。</li>
       </ol>
     </section>
 
@@ -123,13 +132,19 @@
       <h2><span class="no">③</span>MCP 工具</h2>
       <table>
         <tr><th>工具</th><th>说明</th></tr>
-        <tr><td><code>image_generate</code></td><td>生成图片并保存到本地，返回文件绝对路径。<code>prompt</code> 必填；<code>model</code> 不填用推荐的默认模型；可带 <code>negative_prompt</code>、<code>aspect_ratio</code>、<code>resolution</code>、<code>width</code>/<code>height</code>、<code>quality</code>、<code>format</code>、<code>seed</code>、<code>n</code>、<code>params</code>（供应商特有参数）、<code>save_dir</code>（另存目录）、<code>return_inline</code>（内联返回图片内容）</td></tr>
-        <tr><td><code>image_models</code></td><td>可用模型与各自的能力：所属供应商、尺寸怎么指定、支持哪些质量和参数、价格</td></tr>
+        <tr><td><code>image_generate</code></td><td>生成图片并保存到本地，返回文件绝对路径。<code>prompt</code> 必填；<code>model</code> 不填用推荐的默认模型；可带 <code>negative_prompt</code>、<code>aspect_ratio</code>、<code>resolution</code>、<code>width</code>/<code>height</code>、<code>quality</code>、<code>format</code>、<code>seed</code>、<code>n</code>、<code>params</code>（供应商特有参数）、<code>images</code> / <code>image</code>（参考图，见 ⑥）、<code>save_dir</code>（另存目录）、<code>return_inline</code>（内联返回图片内容）、<code>wait_seconds</code>（同步等待 5～25 秒，默认 20）</td></tr>
+        <tr><td><code>get_image_result</code></td><td>继续等待一次后台生图任务（<code>task_id</code> 来自 <code>image_generate</code>），每次最多再等 25 秒，可以反复调</td></tr>
+        <tr><td><code>image_prompt_search</code></td><td>在提示词库里按关键词、分类、收藏找提示词：<code>query</code>（中英文都可以，空格分开的词都要命中）、<code>category</code>、<code>favorites</code>、<code>limit</code>。返回标题、标签、缩略图与命中位置附近的一段</td></tr>
+        <tr><td><code>image_prompt_get</code></td><td>取一条提示词的全文、相似提示词，以及这一类画面的写法指南（适用场景、要点、常见的坑）</td></tr>
+        <tr><td><code>image_prompt_refine</code></td><td>文生文：让对话模型按指定方向改写一条提示词，返回新的提示词，不生成图片。<code>prompt</code>、<code>direction</code>（<code>embed</code> 套用风格，嵌入指定内容、<code>detail</code> 丰富细节、<code>realistic</code> 提升真实感、<code>composition</code> 优化构图、<code>style</code> 强化风格、<code>light</code> 光影氛围、<code>concise</code> 精简、<code>text</code> 文字排版、<code>fix</code> 检查修正、<code>translate</code> 译成英文、<code>custom</code> 自定义）、<code>note</code>（<code>embed</code> 时是指定内容、<code>custom</code> 时是优化要求，都必填；其余方向是可选的补充要求）、<code>model</code>（<code>deepseek-v4-1-flash-1017</code> 或 <code>claude-opus-5-5</code>，不填用前者）。每次调用计入一次对话用量；不传 <code>prompt</code> 时返回可选的方向、模型与价格</td></tr>
+        <tr><td><code>image_models</code></td><td>可用模型与各自的能力：所属供应商、尺寸怎么指定、支持哪些质量和参数、能不能带参考图、价格</td></tr>
         <tr><td><code>image_recent</code></td><td>最近的生成记录</td></tr>
         <tr><td><code>image_delete</code></td><td>删除一条记录及默认目录里的图片</td></tr>
         <tr><td><code>image_config</code></td><td>网关地址、图片目录、哪些供应商可用（不含任何 Key）</td></tr>
       </table>
-      <div class="tip">参数是否生效取决于所选模型。<code>image_models</code> 返回的 <code>passthroughParams</code> 列出了这个模型的 <code>params</code> 里可以写哪些键；模型不支持的字段会被忽略。</div>
+      <div class="tip">参数是否生效取决于所选模型。<code>image_models</code> 返回的 <code>passthroughParams</code> 列出了这个模型的 <code>params</code> 里可以写哪些键；模型不支持的字段会被忽略。能不能带参考图看返回里的 <code>references</code>：<code>limit</code> 是最多几张（0 表示不支持，没有这个字段表示这家没声明）。</div>
+      <div class="tip"><strong>超时与后台任务</strong>：上游生成一般要 30～90 秒，而 MCP 工具调用 30 秒必超时。<code>image_generate</code> 默认等 20 秒，没完成会返回 <code>task_id</code>（不是报错）——这时改调 <code>get_image_result</code> 轮询即可，<strong>不要重复提交 image_generate，会重复扣费</strong>。</div>
+      <div class="tip"><strong>写提示词的路子</strong>：先用 <code>image_prompt_search</code> 找同类案例，再用 <code>image_prompt_get</code> 取全文、相似案例与写法指南，在现成的写法上改，再按需要用 <code>image_prompt_refine</code> 做一轮定向优化，最后交给 <code>image_generate</code>。案例里的 <code>{argument name="…" default="…"}</code> 是作者留的变量，送模型之前换成你要的值（不变就换默认值）。</div>
     </section>
 
     <section id="http">
@@ -137,16 +152,36 @@
       <p>所有接口都要带 <code>Authorization: Bearer cbk_…</code>（静态页、已生成的图片和 <code>/api/config</code> 除外）。</p>
       <table>
         <tr><th>接口</th><th>说明</th></tr>
-        <tr><td><code>POST /v1/images/generations</code></td><td>OpenAI Images 形状的统一接口：<code>model</code>、<code>prompt</code>、<code>n</code>、<code>size</code>（宽x高）、<code>quality</code>、<code>response_format</code>（url / b64_json），另加扩展键 <code>aspect_ratio</code>、<code>resolution</code>、<code>negative_prompt</code>、<code>seed</code>、<code>format</code>、<code>params</code></td></tr>
+        <tr><td><code>POST /v1/images/generations</code></td><td>OpenAI Images 形状的统一接口：<code>model</code>、<code>prompt</code>、<code>n</code>、<code>size</code>（宽x高）、<code>quality</code>、<code>response_format</code>（url / b64_json），另加扩展键 <code>aspect_ratio</code>、<code>resolution</code>、<code>negative_prompt</code>、<code>seed</code>、<code>format</code>、<code>params</code>、<code>images</code> / <code>image</code>（参考图）</td></tr>
         <tr><td><code>GET /v1/images/models</code></td><td>合并后的模型目录</td></tr>
-        <tr><td><code>POST /api/images/generate</code></td><td>与上面相同的请求体，直接回历史记录</td></tr>
-        <tr><td><code>GET /api/images/models</code>、<code>/api/images/history</code>、<code>/api/images/prompts</code></td><td>工作台后端，也是 curl 兜底</td></tr>
+        <tr><td><code>POST /api/images/generate</code></td><td>与上面相同的请求体，直接回历史记录（含 <code>references</code>：这次用的参考图）。带 <code>"async": true</code> 时转异步：先记一条 <code>status</code> 为 <code>running</code> 的历史记录马上返回（<code>request_id</code> 同 <code>id</code>），生成在后台继续，结束时这条记录补上图片与真实模型，失败则标 <code>failed</code> 并带 <code>error</code>；轮询 <code>GET /api/images/history</code> 取进度</td></tr>
+        <tr><td><code>GET /api/images/models</code>、<code>/api/images/history</code></td><td>工作台后端，也是 curl 兜底</td></tr>
+        <tr><td><code>GET /api/images/prompts</code></td><td>提示词库全量：分类、写法模板、每条的全文与缩略图、收藏过的 id</td></tr>
+        <tr><td><code>GET /api/images/prompts/search?q=海报&amp;category=cat-poster&amp;favorites=true&amp;limit=10</code></td><td>检索：按相关度排序，返回命中位置附近的一段</td></tr>
+        <tr><td><code>GET /api/images/prompts/&lt;id&gt;</code></td><td>一条的全文、相似提示词、这类画面的写法指南</td></tr>
+        <tr><td><code>POST /api/images/prompts</code>、<code>DELETE /api/images/prompts/&lt;id&gt;</code></td><td>添加、删除自己写的提示词（<code>title</code>、<code>prompt</code> 必填，<code>negative</code>、<code>tags</code> 可选）</td></tr>
+        <tr><td><code>POST /api/images/prompts/&lt;id&gt;/favorite</code></td><td>收藏或取消收藏，请求体 <code>{"on": true}</code>；不写 <code>on</code> 就取反</td></tr>
+        <tr><td><code>POST /api/images/prompts/update</code>、<code>GET /api/images/prompts/update</code></td><td>从各个开源仓库更新提示词库，在后台跑：POST 开始（已经在更新就原样回进度），GET 查进度。返回 <code>running</code>、<code>step</code>、<code>percent</code>、每个来源的 <code>status</code> / <code>count</code> / <code>added</code> / <code>updated</code> / <code>duplicates</code> / <code>note</code>，跑完带 <code>result</code>（<code>total</code>、<code>added</code>、<code>updated</code>、<code>seconds</code>、<code>failedSources</code>、<code>missingThumbs</code>（下次更新时补上的张数）、<code>unavailableThumbs</code>（来源处已经打不开的张数））</td></tr>
+        <tr><td><code>POST /api/images/prompts/&lt;id&gt;/original</code></td><td>取一条提示词的原图：第一次由网关去来源取回并缓存，之后直接给。返回站内地址 <code>url</code> 与 <code>width</code>、<code>height</code>；库里没有这条回 404，取不回来回 502</td></tr>
+        <tr><td><code>GET /api/images/refine/options</code></td><td>提示词优化的可选项：优化方向、能用来改写的对话模型（固定两个，带每百万 tokens 的单价；都不可用时附说明）与默认模型</td></tr>
+        <tr><td><code>POST /api/images/refine</code></td><td>文生文，按方向改写提示词：<code>prompt</code>、<code>direction</code> 必填；<code>note</code> 在 <code>embed</code>（套用风格，嵌入指定内容）与 <code>custom</code> 时必填，其余方向可选；<code>model</code> 只能是 <code>deepseek-v4-1-flash-1017</code>（默认）或 <code>claude-opus-5-5</code>。返回 <code>prompt</code>（新提示词）、<code>model</code>、<code>direction</code>、<code>usage</code>、<code>cost</code>、<code>ms</code></td></tr>
         <tr><td><code>DELETE /api/images/history/&lt;id&gt;</code></td><td>删除一条记录</td></tr>
       </table>
       <pre><code>curl -s http://127.0.0.1:18790/v1/images/generations \
   -H "Authorization: Bearer cbk_你的客户端Key" \
   -H "Content-Type: application/json" \
   -d '{"prompt":"a cat in space","aspect_ratio":"16:9","resolution":"1K","n":1}'</code></pre>
+      <pre><code># 套用一条案例的风格，画面换成指定内容
+curl -s http://127.0.0.1:18790/api/images/refine \
+  -H "Authorization: Bearer cbk_你的客户端Key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"一条案例的全文","direction":"embed","note":"深海生物图鉴，主角是大王乌贼，标题写「大王乌贼」"}'
+
+# 按方向润色（自定义要求）
+curl -s http://127.0.0.1:18790/api/images/refine \
+  -H "Authorization: Bearer cbk_你的客户端Key" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"一只猫坐在窗台上","direction":"custom","note":"改成雨夜，霓虹灯反光"}'</code></pre>
       <div class="tip">模型名可以带「供应商/」前缀（如 <code>ark/某个模型</code>）指定走哪一家，与对话接口的约定一致；不带前缀时由网关按模型归属选择。</div>
     </section>
 
@@ -156,25 +191,120 @@
       <p class="muted">以后接新的供应商只需要实现一个适配器并配置生图端点，工作台、MCP 工具、脚本接口都不用改。</p>
     </section>
 
+    <section id="refs">
+      <h2><span class="no">⑥</span>参考图</h2>
+      <p>带参考图（也叫引用图）生成：照着一张图改、把几张图合成一张、以某张图的风格出图。请求里用 <code>images</code>（数组）或 <code>image</code>（单张的简写），每一项可以是：</p>
+      <table>
+        <tr><th>写法</th><th>说明</th></tr>
+        <tr><td><code>"data:image/png;base64,…"'</code> 或裸 base64</td><td>图片内容本身（PNG / JPEG / WebP）。网页工作台走的是这一种，图先在浏览器里缩到长边 2048 以内</td></tr>
+        <tr><td><code>"/绝对路径/图.png"</code></td><td>本机文件。MCP 里最省事的写法，直接给本地图片的路径</td></tr>
+        <tr><td><code>"https://…/图.jpg"</code></td><td>网址。网关不去抓取，原样交给上游去取</td></tr>
+        <tr><td><code>{"image": "…", "strength": 0.6}</code></td><td>带强度的对象写法。只有模型的 <code>references.strength</code> 为真时生效（风格参考）</td></tr>
+      </table>
+      <ul class="steps">
+        <li><strong>先看模型能不能带图</strong>：<code>image_models</code> 里 <code>references.limit</code> 是上限（0 表示不支持）。超了张数、或者模型不支持，网关直接回 400，不会悄悄丢掉图再去花钱生成。</li>
+        <li><strong>第一张是底图</strong>。模型的 <code>references.autoAspect</code> 为真时，<code>aspect_ratio</code> 可以写 <code>auto</code>，沿用第一张图的宽高比。</li>
+        <li><strong>带图时不生效的参数</strong>列在 <code>references.omits</code> 里（比如种子、负面提示词、采样步数），工作台会把对应控件收暗。</li>
+        <li>单张不超过 10MB，合计不超过 20MB。带图的请求可能由同族的另一个模型承接（<code>references.via</code>），这是供应商那边的分法，参数照常写。</li>
+        <li>历史记录里带着这次用的参考图（<code>GET /api/images/history</code> 每条的 <code>references</code>），工作台点一条历史会把参考图连同各自的强度一起填回来，接着改。</li>
+      </ul>
+      <pre><code># 照着一张本地图改（MCP 的参数）
+{ "prompt": "把这张图改成黄昏的光线", "image": "/Users/me/Desktop/photo.jpg", "aspect_ratio": "auto" }</code></pre>
+    </section>
+
+    <section id="prompts">
+      <h2><span class="no">⑦</span>提示词库</h2>
+      <p>工作台左侧的提示词库有三类内容混在一起：<strong>精选预设</strong>（应用自带）、各个开源项目的<strong>案例</strong>（带预览图、作者署名与原帖地址）、<strong>我添加的</strong>（在工作台里存的，带收藏的另算）。随应用打包的是精选预设与 <a href="https://github.com/freestylefly/awesome-gpt-image-2" target="_blank" rel="noopener noreferrer">awesome-gpt-image-2</a> 的五百多条案例；点左上角的<strong>「更新」</strong>，网关会从下面七个仓库把最新的内容拉进来，合成一份新的库：</p>
+      <table>
+        <tr><th>来源</th><th>许可</th><th>内容</th></tr>
+        <tr><td><a href="https://github.com/freestylefly/awesome-gpt-image-2" target="_blank" rel="noopener noreferrer">awesome-gpt-image-2</a></td><td>MIT</td><td>五百多条案例，带分类与每一类画面的写法指南</td></tr>
+        <tr><td><a href="https://github.com/songtianlun/awesome-prompts" target="_blank" rel="noopener noreferrer">awesome-prompts</a></td><td>MIT</td><td>中英双语的图片案例，按品类分类</td></tr>
+        <tr><td><a href="https://github.com/jamez-bondos/awesome-gpt4o-images" target="_blank" rel="noopener noreferrer">awesome-gpt4o-images</a></td><td>CC BY 4.0</td><td>一百个中英双语案例，其中三十多个要先给一张参考图</td></tr>
+        <tr><td><a href="https://github.com/PicoTrex/Awesome-Nano-Banana-images" target="_blank" rel="noopener noreferrer">Awesome-Nano-Banana-images</a></td><td>Apache-2.0</td><td>一百六十个案例，中英双语，带输入输出对照</td></tr>
+        <tr><td><a href="https://github.com/StevenQi7/Awesome-Seedream-Four-Images" target="_blank" rel="noopener noreferrer">Awesome-Seedream-Four-Images</a></td><td>Apache-2.0</td><td>三十多个前后对比的案例，一组里有几条提示词</td></tr>
+        <tr><td><a href="https://github.com/ZeroLu/awesome-nanobanana-pro" target="_blank" rel="noopener noreferrer">awesome-nanobanana-pro</a></td><td>MIT</td><td>七十个案例，按十个主题分类</td></tr>
+        <tr><td><a href="https://github.com/EvoLinkAI/awesome-gpt-image-2-API-and-Prompts" target="_blank" rel="noopener noreferrer">awesome-gpt-image-2-API-and-Prompts</a></td><td>CC0</td><td>四百多个案例，按电商、广告、人像、海报、角色、界面等分类</td></tr>
+      </table>
+      <ul class="steps">
+        <li><strong>更新</strong>：「更新」弹层里点「立即更新」，后台跑，可以关掉弹层接着用。第一次要把新来源的八百多张缩略图下载回来（差不多五百 MB，网速好时一两分钟，慢时十几分钟），之后只下载新来的。需要能访问 GitHub；应用里设置了网络代理时走那个代理（直连不稳时填上代理再更新）。缩略图最多下载 20 分钟，到点没下载到的先不显示预览图，下次更新时自动补上。个别案例的图在来源处已经被删了或者不是图片，这几条一直没有预览图，更新完会单独说明，不算在「没下载到」里；是哪几张、为什么，记在应用日志（数据目录下的 <code>log.txt</code>）。</li>
+        <li><strong>合成规则</strong>：各家按上表的先后收录，提示词完全相同的只留最先出现的；来源自己没有分类的（按编号列案例的几个 README）按标题与正文里的用词归到最接近的一类；要先给参考图的案例带「需要参考图」标签。有中英文两版的写成 <code>[中文]</code> / <code>[English]</code> 两段，在详情面板里可以只留一种语言。</li>
+        <li><strong>某一家没拉到</strong>不影响其余的：这一家沿用上一次导入的内容，弹层里会标出失败与原因，过一会儿再更新一次就行。收藏与自己添加的提示词不受更新影响。</li>
+        <li><strong>导入的那一份</strong>存在数据目录的 <code>image-prompt-library/</code> 里（库、缩略图、看过的原图），应用升级后如果随应用打包的那份更新，就换回打包的；想手动重新生成打包的那份，在仓库里跑 <code>scripts/build-prompt-library/import.py</code>。</li>
+        <li><strong>看大图</strong>：生成结果、历史记录里的图点一下就放大（滚轮缩放、旋转、下载）。提示词库里的是缩略图，点开一条后点「查看原图」，网关去来源把原图取回来再显示；来源的图已经不在了就退回缩略图。</li>
+      </ul>
+      <ul class="steps">
+        <li><strong>搜索</strong>：标题、标签、分类、提示词正文都会查，多个词用空格分开（都要命中），中英文都行。整个库一次取回，在浏览器里即时筛，打字就出结果。来源与分类各有一个下拉框，先选来源再看它自己的分类。</li>
+        <li><strong>在一条的基础上改</strong>：点开一条，右侧面板里按段修改、删除、调顺序；变量（案例里的 <code>{argument …}</code>）直接填值；「相似提示词」里点一句就借过来；「写法指南」是这一类画面的要点与常见的坑。</li>
+        <li><strong>收藏</strong>（★）存在本机，MCP 的 <code>image_prompt_search</code> 带 <code>favorites: true</code> 能搜到同一批。</li>
+        <li>想让 AI 来改：详情面板右上角有「AI 优化」，以这条（或你在面板里改好的版本）为起点，按选定的方向交给对话模型改写；默认方向就是保留这条的写法、画面换成你指定的内容，见 ⑧。</li>
+      </ul>
+    </section>
+
+    <section id="refine">
+      <h2><span class="no">⑧</span>AI 优化提示词</h2>
+      <p>「AI 优化」是<strong>文生文</strong>：把一条提示词交给对话模型，由它写出一条新的提示词，这一步不生成图片。往哪个方向改由你来选，最常用的一个是<strong>套用风格，嵌入指定内容</strong>。提示词框右上角的「AI 优化」以提示词框里的内容为起点；提示词详情面板里的「AI 优化」以那条案例（或你在面板里改好的版本）为起点。</p>
+      <p><strong>看中一条案例的写法，换成自己的内容。</strong>比如提示词库里有一条版式很好的「国家旅行涂鸦地图插画」，想按同样的写法画一只在图书馆看书的橘猫：</p>
+      <ol class="steps">
+        <li>在提示词库里点开那条案例，点右上角的「AI 优化」。方向默认就是「套用风格，嵌入指定内容」。</li>
+        <li>在「指定内容」里写清楚要画什么（必填）：主体、场景、要出现在画面上的文字，一段话或几条都行。提示词框里已经写了内容时，点「用提示词框里的内容」直接拿来当指定内容。</li>
+        <li>选模型，点「开始优化」（在指定内容里按回车也行）。</li>
+      </ol>
+      <p>新提示词沿用案例的语言、段落与列表的结构、用语习惯、描述顺序，以及画面比例、分辨率、质量这类技术要求；描述具体画面的部分换成你的指定内容。<code>{argument …}</code> 变量填上与指定内容相符的值，引号里原本要出现在画面上的文字换成你给的文字。</p>
+      <p><strong>其余方向</strong>都是在原提示词上润色，点「换个方向打磨这条提示词」展开后再选，各有一套写好的改写要求，可以另外写几句补充要求（每个方向的备注各归各的，切换方向不会把这里的指定内容带过去）；「自定义」的改写要求完全由你来写。</p>
+      <table>
+        <tr><th>方向</th><th>做什么</th><th>要你填什么</th></tr>
+        <tr><td>套用风格，嵌入指定内容</td><td>把原提示词当作风格与结构的模板，画面内容换成你指定的</td><td>指定内容（必填）</td></tr>
+        <tr><td>丰富细节</td><td>补上主体、材质、环境的具体细节</td><td>补充要求（可选）</td></tr>
+        <tr><td>提升真实感</td><td>向真实摄影靠拢：镜头、光线、质感</td><td>补充要求（可选）</td></tr>
+        <tr><td>优化构图</td><td>机位、视角、主体位置与留白</td><td>补充要求（可选）</td></tr>
+        <tr><td>强化风格</td><td>让风格特征更鲜明统一</td><td>补充要求（可选）</td></tr>
+        <tr><td>光影氛围</td><td>时间、天气、色温与情绪</td><td>补充要求（可选）</td></tr>
+        <tr><td>精简</td><td>去掉重复与冗余，留下画面核心</td><td>补充要求（可选）</td></tr>
+        <tr><td>文字排版</td><td>画面里要出现的文字写清楚</td><td>补充要求（可选）</td></tr>
+        <tr><td>检查修正</td><td>纠正矛盾、歧义和图像模型做不到的要求</td><td>补充要求（可选）</td></tr>
+        <tr><td>译成英文</td><td>翻成地道的英文生图提示词（引号里要出现在画面上的文字不翻）</td><td>补充要求（可选）</td></tr>
+        <tr><td>自定义</td><td>自己写优化要求</td><td>优化要求（必填）</td></tr>
+      </table>
+      <p><strong>模型</strong>：用来改写的只有两个对话模型，<code>deepseek-v4-1-flash-1017</code>（默认）与 <code>claude-opus-5-5</code>。它们要在可调度账户的模型目录里才可选：只剩一个时就用那一个，一个都没有时面板会说明原因。上次选过的模型会记住，每百万 tokens 的单价写在旁边。</p>
+      <div class="tip"><strong>一轮一轮接着改</strong>：每点一次「开始优化」是一个版本，可以换个方向接着改，也可以直接在结果框里手改，下一轮以选中的那一版（包括手改过的内容）为基础。满意后点「替换提示词框」或「追加到末尾」；超出当前图片模型字数上限时会提前提醒，可以选「精简」再优化一轮。</div>
+      <div class="tip"><strong>计费</strong>：每点一次「开始优化」就调用一次对话模型，按它的 token 单价计费，照常记进 Coding Balance 的「请求」页与用量统计（记在发起的客户端 Key 名下）。改写一条提示词通常只花几厘到几分；选很贵的模型前先看一眼单价。</div>
+      <div class="tip"><strong>改写会保留什么</strong>：原提示词的语言、整体结构（JSON、逐条列表、分段）与引号里的画面文字都会保留，只改需要改的部分。套用风格时，模板里的占位（方括号、<code>{argument …}</code> 变量）直接换成具体内容，新提示词可以原样拿去生成；整条提示词用模板的语言写，只有指定内容里明确要出现在画面上的文字保留原文。输出达到长度上限被截断时，网关会放宽上限自动重试一次，仍然截断就报错，不会把半截的结果当成功返回。个别模型只接受默认的温度与输出上限，被它拒绝时网关会自动去掉这两项再试一次（被拒的请求不计费）。</div>
+    </section>
+
     <section id="security">
-      <h2><span class="no">⑥</span>安全说明</h2>
+      <h2><span class="no">⑨</span>安全说明</h2>
       <ul class="steps">
         <li>网关只监听 <code>127.0.0.1</code>，局域网访问不到；<code>Host</code> 必须是回环地址。</li>
         <li>浏览器带 <code>Origin</code> 的请求，只放行这个网关自己托管的页面，其他网页发来的一律拒绝。</li>
         <li>生图、模型目录、历史都需要客户端 Key；每个工具一把，泄露时单独停用。网页工作台用的是一把专用 Key，只能调生图与工作台接口；它只写进工作台的 HTML 文档，不进任何脚本文件，所以其他网页读不到。</li>
         <li>真实的上游凭据只存在 macOS 钥匙串，不会出现在任何响应、日志或历史里。</li>
+        <li>「AI 优化」把提示词交给账户里的对话模型改写：请求由网关自己发起，走与对话接口相同的账户选择、故障转移与冷却；提示词文本会发到所选供应商。工作台专用 Key 能用这个功能，但不能直接调用对话接口。</li>
         <li>已生成的图片文件名是随机 UUID，通过 <code>/images/文件名</code> 可以不带 Key 读取，仅限本机。</li>
+        <li>参考图在工作台里只在浏览器本地缩小，随后只发给本机网关、由网关交给上游，不经过别的地方。网关不替用户去抓网址形式的参考图，原样交给上游，避免被当成访问内网的跳板。默认目录里会留一份参考图的副本（文件名同样是随机 UUID），随那条历史记录一起删除。</li>
+        <li>提示词库的内容来自第三方项目，页面里一律当文本处理（转义后再显示）；原帖链接只放行 http(s) 地址。每条案例都带着作者的署名与原帖地址，各家的许可写在上面 ⑦ 的表里。</li>
+        <li>「更新提示词库」时由网关自己去取 GitHub 上的文件与各处的图片：文字只按结构解析成案例，不会执行里面的任何内容；图片只经系统的图片解码器缩成缩略图，太大的不读；点开看的原图原样留在数据目录，只按图片的类型、带 <code>nosniff</code> 发回去，别的文件与类型都取不到。</li>
       </ul>
     </section>
 
     <section id="faq">
-      <h2><span class="no">⑦</span>常见问题</h2>
+      <h2><span class="no">⑩</span>常见问题</h2>
       <p><strong>提示客户端 Key 无效或已停用</strong>（MCP 或脚本）：到 Coding Balance 的「接入」页确认这把 Key 还在、没有被停用，重新复制。</p>
       <p><strong>工作台页面顶部提示专用 Key 不存在或已停用</strong>：到「接入」页打开「本地工作台」这把 Key 的开关。删除了的话，关掉再打开网关会重新创建。</p>
       <p><strong>提示没有参与调度的账户</strong>：这家供应商的账户没有填推理凭据，或在「账户」页关掉了「调度」。</p>
       <p><strong>提示余额不足</strong>：上游账户的图片余额用完了，到对应供应商的控制台充值。生图的余额不足不会影响同一个账户接对话请求。</p>
       <p><strong>没有可用的图片模型</strong>：网关未开启，或者所有供应商都没有配置生图端点。</p>
-      <p><strong>生成的图在哪里</strong>：默认在 <code>~/Library/Application Support/CodingBalance/images/</code>；通过 MCP 另指定了 <code>save_dir</code> 的，在那个目录里。</p>
+      <p><strong>生成的图在哪里</strong>：默认在 <code>~/Library/Application Support/CodingBalance/images/</code>；通过 MCP 另指定了 <code>save_dir</code> 的，在那个目录里（默认目录同时留一份副本，工作台的历史才看得到）。</p>
+      <p><strong>提示模型不支持参考图</strong>：换一个 <code>references.limit</code> 大于 0 的模型（工作台的下拉框里标着「可带参考图」），或者去掉参考图再生成。</p>
+      <p><strong>提示参考图太多</strong>：这个模型有张数上限，删到上限以内。网关不会自动只取前几张。</p>
+      <p><strong>image_generate 返回了 task_id</strong>：不是报错，是生成还没完。用 <code>get_image_result</code> 接着等，不要重新提交。</p>
+      <p><strong>带图生成时有些参数灰了</strong>：带参考图时上游不认这些参数（种子、负面提示词、采样步数之类），这是模型的能力描述里写明的，不是出错。</p>
+      <p><strong>AI 优化提示没有可用的对话模型</strong>：改写只用 <code>deepseek-v4-1-flash-1017</code> 与 <code>claude-opus-5-5</code>。网关未开启，或者可调度账户的模型目录里没有它们（账户没填推理凭据、没打开调度，或还没刷新出目录）时就会这样。到「账户」页确认后重试。</p>
+      <p><strong>AI 优化失败</strong>：说明里会带上游返回的原因。限流（429）稍后再试；「上游没有接受账户凭据」说明这家供应商的 Key 不对了，到「账户」页检查；「没有返回改写结果」多半是这个模型不听「只输出新提示词」的要求，换另一个模型再试；「新提示词被截断」是这条提示词太长、模型放宽上限后仍写不完，换一个模型或缩短参考提示词。</p>
+      <p><strong>优化结果超出图片模型的字数上限</strong>：结果下方会提醒。选「精简」方向再优化一轮，或者在结果框里手动删减。</p>
+      <p><strong>提示词太长被截断</strong>：每个模型有提示词长度上限（<code>image_models</code> 里的 <code>promptLimit</code>），工作台的字数会变红提醒。点开这条提示词删掉几段，或者只留一种语言。</p>
+      <p><strong>更新提示词库时有来源显示失败</strong>：多半是网络不通（需要能访问 GitHub 与各家的图床）或者对方仓库改了文件的结构。失败的那几家沿用上一次的内容，不影响其余的；「更新」弹层里写着原因，过一会儿再点一次「立即更新」。全部失败时现有的库原样保留。</p>
+      <p><strong>点「查看原图」提示取不回来</strong>：来源的图已经被作者删掉或者图床限制访问。列表里的缩略图是更新时存的，照常能用。</p>
+      <p><strong>更新后条数比各家加起来少</strong>：提示词完全相同的案例只保留最先出现的那一条，弹层里每个来源后面写着「重复 N 条不收」。</p>
     </section>
   </main>
 

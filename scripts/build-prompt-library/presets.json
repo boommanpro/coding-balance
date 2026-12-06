@@ -1,0 +1,304 @@
+{
+  "categories": [
+    { "id": "landscape", "name": "风景自然" },
+    { "id": "portrait", "name": "人像摄影" },
+    { "id": "anime", "name": "动漫二次元" },
+    { "id": "scifi", "name": "科幻赛博" },
+    { "id": "art", "name": "插画艺术" },
+    { "id": "game3d", "name": "3D游戏" },
+    { "id": "product", "name": "产品电商" },
+    { "id": "interior", "name": "建筑室内" },
+    { "id": "style", "name": "风格质感" },
+    { "id": "custom", "name": "我的收藏" }
+  ],
+  "negativeCommon": "lowres, bad anatomy, bad hands, extra digits, fewer digits, text, watermark, signature, username, jpeg artifacts, blurry, worst quality, low quality, cropped, out of frame",
+  "items": [
+    {
+      "id": "l1",
+      "category": "landscape",
+      "title": "雪山湖泊日出",
+      "prompt": "majestic snow-capped mountain range reflected in a crystal clear alpine lake at sunrise, golden hour light, soft mist over water, ultra detailed, professional landscape photography, wide angle, 8k",
+      "tags": ["自然", "日出", "湖"]
+    },
+    {
+      "id": "l2",
+      "category": "landscape",
+      "title": "极光冰岛",
+      "prompt": "dramatic green aurora borealis dancing over a black sand beach in Iceland, glowing waves, starry night sky, long exposure photography, ultra realistic, cinematic",
+      "tags": ["极光", "夜景"]
+    },
+    {
+      "id": "l3",
+      "category": "landscape",
+      "title": "江南烟雨",
+      "prompt": "ancient Chinese water town in misty rain, stone bridge over calm river, wooden boats, weeping willows, ink painting atmosphere, soft diffused light, serene mood",
+      "tags": ["中国风", "水墨"]
+    },
+    {
+      "id": "l4",
+      "category": "landscape",
+      "title": "秋日森林小径",
+      "prompt": "autumn forest path covered with golden leaves, sunbeams piercing through red and orange canopy, morning fog, shallow depth of field, National Geographic style photography",
+      "tags": ["秋天", "森林"]
+    },
+    {
+      "id": "l5",
+      "category": "landscape",
+      "title": "海崖巨浪",
+      "prompt": "powerful ocean waves crashing against rugged cliffs, dramatic stormy sky, sea spray frozen in time, high speed photography, moody atmosphere, epic scale",
+      "tags": ["大海", "风暴"]
+    },
+    {
+      "id": "p1",
+      "category": "portrait",
+      "title": "电影感人像·侧面光",
+      "prompt": "cinematic portrait of a young woman, dramatic side lighting, shallow depth of field, warm tones, detailed skin texture, shot on 85mm f/1.4, editorial photography",
+      "tags": ["人像", "电影感"]
+    },
+    {
+      "id": "p2",
+      "category": "portrait",
+      "title": "商务形象照",
+      "prompt": "professional corporate headshot of a confident businessman in navy suit, studio lighting, clean gradient background, sharp focus, LinkedIn profile photo style",
+      "tags": ["商务", "证件"]
+    },
+    {
+      "id": "p3",
+      "category": "portrait",
+      "title": "复古港风胶片",
+      "prompt": "1990s Hong Kong style portrait, neon-lit street at night, film grain, faded colors, retro fashion, candid expression, Kodak film aesthetic",
+      "tags": ["复古", "胶片"]
+    },
+    {
+      "id": "p4",
+      "category": "portrait",
+      "title": "老人特写·故事感",
+      "prompt": "close-up portrait of an elderly fisherman with deep wrinkles, weathered face telling stories of the sea, natural window light, high detail skin texture, documentary photography",
+      "tags": ["特写", "纪实"]
+    },
+    {
+      "id": "p5",
+      "category": "portrait",
+      "title": "逆光少女·花田",
+      "prompt": "backlit portrait of a girl in a lavender field at sunset, lens flare, dreamy bokeh, flowing dress, soft warm glow, ethereal atmosphere, 8k",
+      "tags": ["逆光", "唯美"]
+    },
+    {
+      "id": "a1",
+      "category": "anime",
+      "title": "新海诚风·城市晚霞",
+      "prompt": "anime style cityscape at dusk in Makoto Shinkai style, vibrant orange and purple sky, cumulus clouds, rooftop with power lines, highly detailed background art, emotional lighting",
+      "tags": ["新海诚", "场景"]
+    },
+    {
+      "id": "a2",
+      "category": "anime",
+      "title": "美少女战士立绘",
+      "prompt": "beautiful anime girl character illustration, long flowing hair with hair ornament, detailed eyes, fantasy magical girl outfit, dynamic pose, official art quality, vibrant colors",
+      "tags": ["角色", "立绘"]
+    },
+    {
+      "id": "a3",
+      "category": "anime",
+      "title": "吉卜力风·乡村夏日",
+      "prompt": "Studio Ghibli style illustration, peaceful countryside in summer, lush green rice fields, fluffy white clouds, small country house, nostalgic warm atmosphere, hand-painted texture",
+      "tags": ["吉卜力", "治愈"]
+    },
+    {
+      "id": "a4",
+      "category": "anime",
+      "title": "赛博动漫少女",
+      "prompt": "cyberpunk anime girl with neon glowing accessories, futuristic city night background, holographic UI elements, rain-soaked streets, detailed illustration, trending on pixiv",
+      "tags": ["赛博", "少女"]
+    },
+    {
+      "id": "a5",
+      "category": "anime",
+      "title": "水墨武侠",
+      "prompt": "Chinese wuxia anime style, swordsman standing on bamboo forest mountain peak, ink wash painting influence, flowing robes, dramatic wind, misty atmosphere, epic composition",
+      "tags": ["武侠", "水墨"]
+    },
+    {
+      "id": "s1",
+      "category": "scifi",
+      "title": "赛博朋克街景",
+      "prompt": "cyberpunk street market at night, neon signs in Japanese and Chinese, holographic advertisements, rain reflections on wet asphalt, steam rising, blade runner atmosphere, cinematic lighting",
+      "tags": ["赛博朋克", "夜景"]
+    },
+    {
+      "id": "s2",
+      "category": "scifi",
+      "title": "太空站·地球视角",
+      "prompt": "massive rotating space station interior view with Earth visible through panoramic window, astronaut silhouette, hard sci-fi design, volumetric light, photorealistic render",
+      "tags": ["太空", "科幻"]
+    },
+    {
+      "id": "s3",
+      "category": "scifi",
+      "title": "废土机甲",
+      "prompt": "giant battle-worn mecha standing in post-apocalyptic desert ruins, dramatic low angle shot, dust particles in air, industrial design details, epic scale, matte painting style",
+      "tags": ["机甲", "废土"]
+    },
+    {
+      "id": "s4",
+      "category": "scifi",
+      "title": "悬浮未来都市",
+      "prompt": "futuristic floating city with anti-gravity platforms, sleek white architecture, flying vehicles, clean utopian aesthetic, golden hour, ultra wide shot, concept art",
+      "tags": ["未来城市", "概念设计"]
+    },
+    {
+      "id": "s5",
+      "category": "scifi",
+      "title": "外星丛林",
+      "prompt": "alien jungle with bioluminescent plants, floating spores, two moons in purple sky, exotic alien creatures in distance, rich imagination, detailed digital painting",
+      "tags": ["外星", "奇幻"]
+    },
+    {
+      "id": "ar1",
+      "category": "art",
+      "title": "梵高星空漩涡",
+      "prompt": "painting in Vincent van Gogh style, swirling starry night sky over a small village, thick impasto brushstrokes, vivid blues and yellows, post-impressionist masterpiece",
+      "tags": ["梵高", "油画"]
+    },
+    {
+      "id": "ar2",
+      "category": "art",
+      "title": "浮世绘海浪",
+      "prompt": "Japanese ukiyo-e woodblock print style, great wave about to crash on fishing boats, Mount Fuji in background, flat colors with bold outlines, Hokusai style",
+      "tags": ["浮世绘", "和风"]
+    },
+    {
+      "id": "ar3",
+      "category": "art",
+      "title": "水彩小镇",
+      "prompt": "loose watercolor painting of a Mediterranean coastal town, cobalt blue sea, white houses with bougainvillea, soft color bleeding, artistic paper texture, travel sketch style",
+      "tags": ["水彩", "旅行"]
+    },
+    {
+      "id": "ar4",
+      "category": "art",
+      "title": "极简线条艺术",
+      "prompt": "minimalist line art of a woman's face, single continuous line drawing, elegant and abstract, beige background, negative space, modern gallery poster style",
+      "tags": ["极简", "线条"]
+    },
+    {
+      "id": "ar5",
+      "category": "art",
+      "title": "蒸汽波拼贴",
+      "prompt": "vaporwave aesthetic collage, retro computer graphics, Greek statues, pink and cyan neon grid, sunset gradient, 80s Japanese city pop vibes, glitch effects",
+      "tags": ["蒸汽波", "复古"]
+    },
+    {
+      "id": "g1",
+      "category": "game3d",
+      "title": "等距梦幻小岛",
+      "prompt": "cute isometric 3D diorama of a floating island with tiny house, trees and waterfall, pastel colors, soft global illumination, blender render, tilt-shift, game asset style",
+      "tags": ["等距", "微缩"]
+    },
+    {
+      "id": "g2",
+      "category": "game3d",
+      "title": "写实游戏场景",
+      "prompt": "photorealistic game environment concept, ancient temple ruins overgrown with vegetation, god rays through broken ceiling, Unreal Engine 5 render, ray tracing, cinematic composition",
+      "tags": ["游戏场景", "UE5"]
+    },
+    {
+      "id": "g3",
+      "category": "game3d",
+      "title": "皮克斯角色",
+      "prompt": "adorable 3D cartoon character in Pixar animation style, big expressive eyes, soft subsurface scattering skin, colorful outfit, studio lighting, octane render, character design",
+      "tags": ["皮克斯", "卡通"]
+    },
+    {
+      "id": "g4",
+      "category": "game3d",
+      "title": "低多边形飞龙",
+      "prompt": "low poly 3D dragon flying over stylized polygon mountains, flat shading, vibrant gradient sky, minimalist game art, geometric shapes, clean render",
+      "tags": ["低多边形", "游戏"]
+    },
+    {
+      "id": "pr1",
+      "category": "product",
+      "title": "香水电商主图",
+      "prompt": "luxury perfume bottle product photography, elegant glass refraction, soft studio lighting, silk fabric background in champagne tones, water droplets, commercial advertising quality, ultra sharp",
+      "tags": ["香水", "电商"]
+    },
+    {
+      "id": "pr2",
+      "category": "product",
+      "title": "美食摄影·汉堡",
+      "prompt": "gourmet burger commercial food photography, fresh ingredients visibly layered, sesame brioche bun, dramatic side light, dark slate background, steam effect, appetizing, macro details",
+      "tags": ["美食", "餐饮"]
+    },
+    {
+      "id": "pr3",
+      "category": "product",
+      "title": "运动鞋广告",
+      "prompt": "dynamic sports sneaker floating product shot, splashing water frozen mid-air, neon gradient background, dramatic rim lighting, high speed photography, advertising campaign style",
+      "tags": ["球鞋", "广告"]
+    },
+    {
+      "id": "pr4",
+      "category": "product",
+      "title": "护肤品·极简风",
+      "prompt": "minimalist skincare bottle on stone pedestal, clean white background, soft morning light through window, subtle shadows, eucalyptus leaf accent, nordic aesthetic, high-end product shot",
+      "tags": ["护肤", "极简"]
+    },
+    {
+      "id": "in1",
+      "category": "interior",
+      "title": "日式原木客厅",
+      "prompt": "japandi style living room interior, warm wood tones, low furniture, paper floor lamp, green plants, soft natural light from large windows, cozy minimalist, architectural digest photography",
+      "tags": ["日式", "客厅"]
+    },
+    {
+      "id": "in2",
+      "category": "interior",
+      "title": "未来感办公室",
+      "prompt": "futuristic office interior with curved white desks, ambient LED strips, glass walls, indoor garden, collaborative space, architectural visualization, v-ray render",
+      "tags": ["办公室", "现代"]
+    },
+    {
+      "id": "in3",
+      "category": "interior",
+      "title": "工业风咖啡厅",
+      "prompt": "industrial style cafe interior, exposed brick walls, Edison bulb pendant lights, vintage leather seats, espresso bar counter, warm ambient atmosphere, interior design photography",
+      "tags": ["咖啡厅", "工业风"]
+    },
+    {
+      "id": "in4",
+      "category": "interior",
+      "title": "中式茶室",
+      "prompt": "traditional Chinese tea room, dark wood lattice screens, calligraphy scroll, bonsai, ceramic tea set on low table, incense smoke curling, zen atmosphere, soft window light",
+      "tags": ["茶室", "中式"]
+    },
+    {
+      "id": "st1",
+      "category": "style",
+      "title": "柯达胶片质感",
+      "prompt": "Kodak Portra 400 film photography style, soft pastel colors, gentle grain, warm highlights, faded shadows, nostalgic analog aesthetic",
+      "tags": ["胶片", "质感"]
+    },
+    {
+      "id": "st2",
+      "category": "style",
+      "title": "黑白高对比",
+      "prompt": "black and white fine art photography, high contrast, deep blacks, dramatic chiaroscuro lighting, minimal composition, Ansel Adams style",
+      "tags": ["黑白", "艺术"]
+    },
+    {
+      "id": "st3",
+      "category": "style",
+      "title": "黏土定格动画",
+      "prompt": "claymation stop-motion style, handmade clay texture, fingerprint details, soft studio lighting, playful colors, Aardman animation aesthetic",
+      "tags": ["黏土", "动画"]
+    },
+    {
+      "id": "st4",
+      "category": "style",
+      "title": "蓝图线稿",
+      "prompt": "technical blueprint style illustration, white lines on deep blue background, schematic drawing of a spaceship with annotations, grid, engineering aesthetic, vintage patent drawing",
+      "tags": ["蓝图", "线稿"]
+    }
+  ]
+}

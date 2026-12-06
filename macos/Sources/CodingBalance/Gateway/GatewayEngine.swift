@@ -20,6 +20,8 @@ protocol GatewayContext: AnyObject {
     var imageEndpoints: [ProviderKind: URL] { get }
     /// 账户已知的图片模型（应用自己的模型目录里模态为图像的那些），没有 OpenAI 形状目录接口的供应商用它
     func imageModelInfos(for accountID: UUID) -> [ModelInfo]
+    /// 账户已知的全部模型（应用自己的模型目录）。网关自己要发起对话时（比如改写提示词）从这里挑文本模型
+    func modelInfos(for accountID: UUID) -> [ModelInfo]
 }
 
 extension GatewayContext {
@@ -28,6 +30,8 @@ extension GatewayContext {
     var imageEndpoints: [ProviderKind: URL] { InferenceEndpoints.imageTable }
 
     func imageModelInfos(for accountID: UUID) -> [ModelInfo] { [] }
+
+    func modelInfos(for accountID: UUID) -> [ModelInfo] { [] }
 
     var inferenceEndpoints: [ProviderKind: [WireProtocol: URL]] {
         var table: [ProviderKind: [WireProtocol: URL]] = [:]
@@ -188,6 +192,8 @@ final class GatewayEngine: @unchecked Sendable {
         }
         self.sessions = sessions
         imageRoutes = ImageRoutes(engine: self, service: images, webRoot: webRoot)
+        // 提示词库的更新走应用里设置的网络代理；没下载到的缩略图记进应用日志
+        images.installPromptUpdater(ImagePromptUpdater(proxyURL: proxyURL, log: log))
     }
 
     deinit {

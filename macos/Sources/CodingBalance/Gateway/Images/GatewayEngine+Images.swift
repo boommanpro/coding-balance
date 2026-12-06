@@ -72,19 +72,13 @@ extension GatewayEngine {
         let endpoints = await MainActor.run { context?.imageEndpoints ?? [:] }
         guard let base = endpoints[provider] else { return [] }
         if let path = adapter.catalogPath {
-            guard let url = URL(string: base.absoluteString + path) else { return [] }
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-            // 目录接口是公开的；带上凭据只是为了与这个账户看到的一致
-            if let secret = await firstSecret(for: provider) {
-                request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
+            guard let data = await fetchCatalog(path, base: base, provider: provider) else { return [] }
+            // 附加清单（比如 Venice 的编辑模型目录）拉不到不影响主目录，只是先不知道哪些模型能带引用图
+            var extras: [String: Data] = [:]
+            for extra in adapter.extraCatalogPaths {
+                if let data = await fetchCatalog(extra, base: base, provider: provider) { extras[extra] = data }
             }
-            if case .response(let status, _, let body, _) = await collect(request, provider: provider, limit: Self.catalogBodyLimit),
-               (200..<300).contains(status) {
-                return adapter.modelSpecs(fromCatalog: body)
-            }
-            return []
+            return adapter.modelSpecs(fromCatalog: data, extraCatalogs: extras)
         }
         // 没有目录接口的供应商：用应用自己的模型目录
         let infos = await MainActor.run { () -> [ModelInfo] in
@@ -92,6 +86,22 @@ extension GatewayEngine {
             return context.accounts.filter { $0.provider == provider }.flatMap { context.imageModelInfos(for: $0.id) }
         }
         return adapter.modelSpecs(fromModels: infos)
+    }
+
+    /// 拉一份模型目录。目录接口是公开的；带上凭据只是为了与这个账户看到的一致
+    private func fetchCatalog(_ path: String, base: URL, provider: ProviderKind) async -> Data? {
+        guard let url = URL(string: base.absoluteString + path) else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        if let secret = await firstSecret(for: provider) {
+            request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
+        }
+        if case .response(let status, _, let body, _) = await collect(request, provider: provider, limit: Self.catalogBodyLimit),
+           (200..<300).contains(status) {
+            return body
+        }
+        return nil
     }
 
     private func firstSecret(for provider: ProviderKind) async -> String? {
@@ -138,9 +148,13 @@ extension GatewayEngine {
         guard let adapter = ImageAdapters.active(endpoints: endpoints)[spec.provider], let base = endpoints[spec.provider] else {
             return fail(503, "\(spec.provider.displayName) 没有配置生图端点")
         }
-        let native: (path: String, body: Data)
+        let native: NativeImageRequest
         do {
             native = try adapter.upstreamRequest(request, model: spec)
+        } catch let error as ImageAdapterError {
+            // 引用图带得不对是请求本身的问题；适配器与供应商对不上才是网关故障
+            if case .providerMismatch = error { return fail(500, error.localizedDescription) }
+            return fail(400, error.localizedDescription)
         } catch {
             return fail(500, error.localizedDescription)
         }
@@ -169,7 +183,7 @@ extension GatewayEngine {
             var upstream = URLRequest(url: url)
             upstream.httpMethod = "POST"
             upstream.httpBody = native.body
-            upstream.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            upstream.setValue(native.contentType, forHTTPHeaderField: "Content-Type")
             upstream.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
             upstream.setValue("Bearer \(candidate.secret)", forHTTPHeaderField: "Authorization")
 
@@ -179,11 +193,18 @@ extension GatewayEngine {
             }
 
             switch await collect(upstream, provider: spec.provider, limit: Self.imageBodyLimit) {
-            case .response(let status, _, let body, let firstByteMs) where status < 400:
+            case .response(let status, let headers, let body, let firstByteMs) where status < 400:
                 do {
-                    var result = try adapter.parseResponse(body)
-                    if result.images.isEmpty, !result.remoteURLs.isEmpty {
-                        result.images = try await download(result.remoteURLs, provider: spec.provider)
+                    // 多图编辑这类接口成功时直接回图片文件，其余是包着 base64 的 JSON
+                    let result: ImageResult
+                    if native.binaryResponse {
+                        result = try adapter.parseBinaryResponse(body, headers: headers)
+                    } else {
+                        var parsed = try adapter.parseResponse(body)
+                        if parsed.images.isEmpty, !parsed.remoteURLs.isEmpty {
+                            parsed.images = try await download(parsed.remoteURLs, provider: spec.provider)
+                        }
+                        result = parsed
                     }
                     guard !result.images.isEmpty else { throw ImageAdapterError.invalidResponse("响应里没有图片") }
                     note(status, nil)

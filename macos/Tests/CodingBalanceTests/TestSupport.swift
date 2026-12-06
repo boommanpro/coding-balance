@@ -15,10 +15,16 @@ final class TestContext: GatewayContext {
     var upstreamProxyURL: String? = nil
     /// 各账户已知的图片模型，供没有目录接口的供应商（OpenAI 形状的适配器）使用
     var imageModels: [UUID: [ModelInfo]] = [:]
+    /// 各账户已知的全部模型（文本与图片），供网关自己挑对话模型（改写提示词）使用
+    var catalog: [UUID: [ModelInfo]] = [:]
     private(set) var refreshedAccountIDs: [UUID] = []
 
     func imageModelInfos(for accountID: UUID) -> [ModelInfo] {
         imageModels[accountID] ?? []
+    }
+
+    func modelInfos(for accountID: UUID) -> [ModelInfo] {
+        catalog[accountID] ?? []
     }
 
     func balance(for accountID: UUID) -> BalanceSnapshot? {
@@ -99,10 +105,14 @@ final class MockUpstream: @unchecked Sendable {
 
     enum Reply {
         case json(status: Int, body: String)
+        /// 直接回一个文件，比如多图编辑接口成功时回的图片
+        case binary(status: Int, contentType: String, body: Data)
         /// 分多个事件块下发，块之间停顿，用来验证流式转发
         case sse(events: [String], intervalMs: Int)
         /// 发出响应头后长时间不再有内容，直到被取消
         case hang(seconds: TimeInterval)
+        /// 按请求体决定怎么回：同一个接口先后两次请求要给不同应答时用
+        case scripted((Data) -> Reply)
     }
 
     private let lock = NSLock()
@@ -152,7 +162,8 @@ final class MockUpstream: @unchecked Sendable {
         lock.unlock()
     }
 
-    /// 只对某个凭据的某个方法与路径安排回应（比如同一家供应商的目录接口和生图接口用同一个凭据）
+    /// 只对某个凭据的某个方法与路径安排回应（比如同一家供应商的目录接口和生图接口用同一个凭据）。
+    /// path 带查询串（/models?type=inpaint）时按完整请求目标匹配，不带时只看路径
     func reply(_ reply: Reply, forSecret secret: String, method: String, path: String) {
         lock.lock()
         routeReplies["\(secret) \(method) \(path)"] = reply
@@ -165,8 +176,10 @@ final class MockUpstream: @unchecked Sendable {
         for header in request.head.headers { headers[header.name.lowercased()] = header.value }
         let secret = (headers["authorization"] ?? "").replacingOccurrences(of: "Bearer ", with: "")
         seen.append(Seen(method: request.head.method, target: request.head.target, headers: headers, body: request.body))
-        let reply = routeReplies["\(secret) \(request.head.method) \(request.head.path)"]
+        var reply = routeReplies["\(secret) \(request.head.method) \(request.head.target)"]
+            ?? routeReplies["\(secret) \(request.head.method) \(request.head.path)"]
             ?? replies[secret] ?? .json(status: 500, body: #"{"error":"no script for \#(secret)"}"#)
+        if case .scripted(let make) = reply { reply = make(request.body) }
         active += 1
         lock.unlock()
         defer {
@@ -181,6 +194,11 @@ final class MockUpstream: @unchecked Sendable {
                 try await writer.respond(status: status, headers: [("Content-Type", "application/json")],
                                          framing: .contentLength(body.utf8.count))
                 try await writer.write(Data(body.utf8))
+                try await writer.finish()
+            case .binary(let status, let contentType, let body):
+                try await writer.respond(status: status, headers: [("Content-Type", contentType)],
+                                         framing: .contentLength(body.count))
+                try await writer.write(body)
                 try await writer.finish()
             case .sse(let events, let intervalMs):
                 try await writer.respond(status: 200, headers: [("Content-Type", "text/event-stream")], framing: .chunked)
@@ -199,6 +217,10 @@ final class MockUpstream: @unchecked Sendable {
                     try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
                     try await writer.write(Data("data: {\"type\":\"ping\"}\n\n".utf8))
                 }
+            case .scripted:
+                // 上面已经按请求体换成了具体的应答；走到这里说明脚本又回了一个脚本
+                try await writer.respond(status: 500, headers: [("Content-Type", "application/json")], framing: .contentLength(0))
+                try await writer.finish()
             }
             return true
         } catch {
@@ -333,6 +355,10 @@ enum ImageFixtures {
     static let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
     static var pngData: Data { Data(base64Encoded: pngBase64)! }
 
+    /// 一张 2×2 的 JPEG，用来区分引用图与「上游直接回图片文件」的格式
+    static let jpegBase64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCjRRRXOewf/9k="
+    static var jpegData: Data { Data(base64Encoded: jpegBase64)! }
+
     /// Venice 图片模型目录的精简版：档位模式、比例模式、像素模式各一个
     static let veniceCatalog = """
     {"data":[
@@ -345,6 +371,23 @@ enum ImageFixtures {
       {"id":"venice-sd35","offline":false,"model_spec":{"name":"Venice SD35",
         "constraints":{"widthHeightDivisor":16,"steps":{"default":25,"max":30},"promptCharacterLimit":1500},"pricing":{"generation":{"usd":0.01}}}}
     ]}
+    """
+
+    /// Venice 编辑模型目录的精简版：只有 gpt-image-2-5-flare 在这里有能用的同族编辑模型
+    static let veniceEditCatalog = """
+    {"data":[
+      {"id":"gpt-image-2-5-flare-edit","model_spec":{"name":"GPT Image 2.5 Flare Edit","offline":false,
+        "constraints":{"aspectRatios":["auto","1:1","16:9","9:16"],"resolutions":["1K","2K","4K"],"defaultResolution":"1K",
+                       "qualities":["low","medium","high"],"combineImages":true,"maxInputImages":16,"promptCharacterLimit":10000},
+        "pricing":{"inpaint":{"usd":0.03}}}},
+      {"id":"venice-sd35-edit","model_spec":{"name":"离线的编辑模型","offline":true,"constraints":{"maxInputImages":9}}}
+    ]}
+    """
+
+    /// 支持风格参考、但没有同族编辑模型的模型
+    static let veniceStyleCatalog = """
+    {"data":[{"id":"krea-v2-large","offline":false,"model_spec":{"name":"Krea v2 Large","supportsStyleReferences":true,
+      "constraints":{"aspectRatios":["1:1","16:9"],"defaultAspectRatio":"1:1","maxStyleReferences":3,"supportsStyleReferenceStrength":true,"promptCharacterLimit":5000}}}]}
     """
 
     /// Venice 生图接口的响应
@@ -362,5 +405,21 @@ enum ImageFixtures {
     static func imageModel(_ name: String, modality: ModelModality = .image) -> ModelInfo {
         ModelInfo(name: name, rpm: nil, tpm: nil, tpd: nil, priceIn: nil, priceOut: nil,
                   priceExtra: modality == .image ? "0.04 元/张" : nil, isCodingPlan: false, modality: modality)
+    }
+
+    /// 对话接口的应答。content 可以是字符串，也可以按部分给
+    /// 一次对话补全的应答。finish 是模型为什么停下：截断时是 length，一般不填
+    static func chatCompletion(_ content: String = "a cat on a sofa", input: Int = 12, output: Int = 34, cost: Double? = 0.0012,
+                               finish: String? = nil) -> String {
+        let usage: [String] = ["\"prompt_tokens\":\(input)", "\"completion_tokens\":\(output)"]
+        let reason = finish.map { ",\"finish_reason\":\(JSONQuote.escape($0))" } ?? ""
+        return "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\(JSONQuote.escape(content))}\(reason)}],"
+            + "\"usage\":{\(usage.joined(separator: ","))\(cost.map { ",\"cost\":{\"usd\":\($0)}" } ?? "")}}"
+    }
+
+    static func textModel(_ name: String, priceIn: Double, priceOut: Double, currency: PriceCurrency = .usd,
+                          codingPlan: Bool = false) -> ModelInfo {
+        ModelInfo(name: name, rpm: nil, tpm: nil, tpd: nil, priceIn: priceIn, priceOut: priceOut, priceExtra: nil,
+                  isCodingPlan: codingPlan, modality: .text, priceCurrency: currency)
     }
 }

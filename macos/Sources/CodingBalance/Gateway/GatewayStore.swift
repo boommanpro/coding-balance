@@ -36,7 +36,7 @@ final class GatewayStore: ObservableObject {
     private let usageURL: URL
     private let log: @MainActor (String) -> Void
     /// 生图的目录、校验、落盘与历史
-    private let imageService: ImageService
+    let imageService: ImageService
 
     private var server: HTTPServer?
     private var engine: GatewayEngine?
