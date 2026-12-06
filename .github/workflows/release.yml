@@ -13,7 +13,10 @@ jobs:
     name: 构建并发布 Release
     runs-on: macos-latest
     steps:
+      # 拉全量历史与标签：make_app.sh 用 git describe 从最近的 v* 标签取版本号写入 Info.plist
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 构建打包
         run: |

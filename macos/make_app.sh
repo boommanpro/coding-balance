@@ -78,8 +78,10 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # 签名。优先用 Apple Development 身份：授权（DR）稳定为「团队 + Bundle ID」，钥匙串条目按 DR 信任应用，
 # 以后重新构建、替换 app 都不再弹钥匙串授权框。没有身份时退回 ad-hoc——那样每次重新构建后
-# 新签名第一次读钥匙串都要用户在弹框里点一次「始终允许」
-SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | awk '{print $2}' | head -1)"
+# 新签名第一次读钥匙串都要用户在弹框里点一次「始终允许」。
+# 注意 set -euo pipefail：身份探测在 CI（无签名身份）里 grep/awk 不命中会以非零退出，必须兜住，
+# 否则脚本在这里静默死掉（首次发布 v2.1.0 时就栽在这一行）
+SIGN_IDENTITY="$( { security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | awk '{print $2; exit}'; } || true)"
 if [ -n "$SIGN_IDENTITY" ]; then
     echo "==> codesign (Apple Development: $SIGN_IDENTITY)"
     codesign --force --sign "$SIGN_IDENTITY" "$APP" >/dev/null 2>&1
