@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept C — Vessel v2</title>
+  <!-- 连通器 v2：圆顶竖管 + 更宽的底座（比管身外扩16），液面点降到管身中部 = 沉降后的水平面 -->
+  <path d="M 72 190 V 94 A 22 22 0 0 1 116 94 V 190 Z" fill="#000000"/>
+  <path d="M 140 190 V 94 A 22 22 0 0 1 184 94 V 190 Z" fill="#000000"/>
+  <rect x="56" y="184" width="144" height="36" rx="18" fill="#000000"/>
+  <circle cx="94" cy="132" r="15" fill="#FFFFFF"/>
+  <circle cx="162" cy="132" r="15" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Coding Balance</title>
+  <!-- Spirit Level master. Filled outlines (no strokes).
+       Capsule ring: outer stadium 222x110 (17,73) rx55, hole 178x66 (39,95) rx33,
+       expanded from the 22-unit stroke of the concept.
+       Bubble r=27 at centre. Vial ticks 14x48 rounded at x=72/170. -->
+  <path fill="#000000" fill-rule="evenodd" d="M 72 73 H 184 A 55 55 0 0 1 184 183 H 72 A 55 55 0 0 1 72 73 Z M 72 95 H 184 A 33 33 0 0 1 184 161 H 72 A 33 33 0 0 1 72 95 Z"/>
+  <circle cx="128" cy="128" r="27" fill="#000000"/>
+  <rect x="72" y="104" width="14" height="48" rx="7" fill="#000000"/>
+  <rect x="170" y="104" width="14" height="48" rx="7" fill="#000000"/>
+</svg>

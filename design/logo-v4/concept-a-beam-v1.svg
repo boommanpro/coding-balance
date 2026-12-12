@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept A — Level Beam</title>
+  <!-- 配平梁：两枚等大圆币压平一根圆角梁，三角支点居下。三圆等大 = 账户等重，梁平 = 平衡 -->
+  <circle cx="68" cy="106" r="28" fill="#000000"/>
+  <circle cx="188" cy="106" r="28" fill="#000000"/>
+  <rect x="40" y="134" width="176" height="32" rx="16" fill="#000000"/>
+  <path d="M 128 164 L 152 200 L 104 200 Z" fill="#000000"/>
+</svg>

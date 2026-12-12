@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept A — Level Beam v3</title>
+  <!-- 配平梁 v3：整体上移 12px（光学中心略高于几何中心），支点三角底角倒圆 r8，与梁/币的圆角语言一致 -->
+  <circle cx="68" cy="94" r="28" fill="#000000"/>
+  <circle cx="188" cy="94" r="28" fill="#000000"/>
+  <rect x="40" y="122" width="176" height="32" rx="16" fill="#000000"/>
+  <path d="M 128 154 L 155.3 189 Q 160 196 152 196 L 104 196 Q 96 196 100.7 189 Z" fill="#000000"/>
+</svg>

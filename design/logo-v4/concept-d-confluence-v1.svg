@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept D — Confluence</title>
+  <!-- 多流归一：上游两枚账户点经两股等宽流汇入同一个端点；流等宽等长 = 调度公平 -->
+  <circle cx="84" cy="78" r="26" fill="#000000"/>
+  <circle cx="172" cy="78" r="26" fill="#000000"/>
+  <g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round">
+    <path d="M 84 112 C 84 148 106 146 122 164"/>
+    <path d="M 172 112 C 172 148 150 146 134 164"/>
+  </g>
+  <circle cx="128" cy="190" r="28" fill="#000000"/>
+</svg>

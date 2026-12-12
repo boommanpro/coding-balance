@@ -1,0 +1,12 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- C: Pans B — the letter B drawn as a weighing scale: the stem is the pillar,
+       the two bowls are two EQUAL pans (equal weight = balance), and the beam
+       crosses at their meeting line and pokes out both sides.
+       Stem 30x192 at (56,32). Bowls: r=48 circles at (130,80) and (130,176),
+       left edge overlapping the stem edge (x=86) by 4 to union cleanly.
+       Beam 18 tall centred on y=128, from x=40 to x=216, rounded ends. -->
+  <rect x="56" y="32" width="30" height="192" fill="#000000"/>
+  <circle cx="130" cy="80" r="48" fill="#000000"/>
+  <circle cx="130" cy="176" r="48" fill="#000000"/>
+  <rect x="40" y="119" width="176" height="18" rx="9" fill="#000000"/>
+</svg>

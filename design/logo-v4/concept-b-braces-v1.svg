@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept B — Braced Equals</title>
+  <!-- 括号等式：一对构造花括号（描边，圆帽）环抱一枚等号；等号上下两画等长等高 = 两次等量计量 -->
+  <g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 108 54 C 90 54 84 62 84 76 L 84 114 C 84 122 79 127 70 128 C 79 129 84 134 84 142 L 84 180 C 84 194 90 202 108 202"/>
+    <path d="M 148 54 C 166 54 172 62 172 76 L 172 114 C 172 122 177 127 186 128 C 177 129 172 134 172 142 L 172 180 C 172 194 166 202 148 202"/>
+  </g>
+  <rect x="102" y="95" width="52" height="22" rx="11" fill="#000000"/>
+  <rect x="102" y="139" width="52" height="22" rx="11" fill="#000000"/>
+</svg>

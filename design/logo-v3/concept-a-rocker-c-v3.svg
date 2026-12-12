@@ -1,0 +1,6 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- A v3: triangle fulcrum (apex touching the C's bottom edge) - the universal
+       pivot/balance-base sign, instead of a dot. -->
+  <path d="M 175.6 154.8 A 64 64 0 1 1 175.6 69.2" stroke="#000000" stroke-width="32" fill="none"/>
+  <path d="M 128 190 L 158 224 L 98 224 Z" fill="#000000"/>
+</svg>

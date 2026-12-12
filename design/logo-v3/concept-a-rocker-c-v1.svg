@@ -1,0 +1,9 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- A: Rocker C — the letter C poised on its fulcrum dot.
+       Arc: centre (128,112), mid-radius 64, stroke 32 (outer R80 / inner r48),
+       opening faces right, gap = +/-42 degrees around 3 o'clock.
+       Endpoints: (128+64*cos42, 112 +/- 64*sin42) = (175.6, 154.8) and (175.6, 69.2). -->
+  <path d="M 175.6 154.8 A 64 64 0 1 1 175.6 69.2" stroke="#000000" stroke-width="32" fill="none"/>
+  <!-- Fulcrum: solid dot, r=14, tangent to the C's bottom outer edge (y=192) with a 2px optical gap -->
+  <circle cx="128" cy="208" r="14" fill="#000000"/>
+</svg>

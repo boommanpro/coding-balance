@@ -1,0 +1,39 @@
+<svg width="320" height="348" viewBox="0 0 320 348" fill="none" xmlns="http://www.w3.org/2000/svg"><title>Coding Balance</title>
+  <!-- 竖排组合：符号(缩放0.8)在上，字标(缩放0.72)在下 -->
+  <g transform="translate(57.6 -4.8) scale(0.8)">
+    <g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 100 54 C 82 54 76 62 76 76 L 76 114 C 76 122 71 127 62 128 C 71 129 76 134 76 142 L 76 180 C 76 194 82 202 100 202"/>
+      <path d="M 156 54 C 174 54 180 62 180 76 L 180 114 C 180 122 185 127 194 128 C 185 129 180 134 180 142 L 180 180 C 180 194 174 202 156 202"/>
+    </g>
+    <rect x="100" y="92" width="56" height="24" rx="12" fill="#000000"/>
+    <rect x="100" y="140" width="56" height="24" rx="12" fill="#000000"/>
+  </g>
+  <g stroke="#000000" stroke-width="11" fill="none" transform="translate(-217.46 204) scale(0.72)">
+    <g transform="translate(343 0)">
+      <g transform="translate(0.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(61.0 0)"><path d="M 26.5 5.5 A 26.5 26.5 0 0 1 26.5 58.5 A 26.5 26.5 0 0 1 26.5 5.5 Z"/></g>
+      <g transform="translate(123.0 0)"><path d="M 5.5 5.5 H 22 A 26.5 26.5 0 0 1 22 58.5 H 5.5"/></g>
+      <g transform="translate(123.0 0)"><path d="M 5.5 5.5 V 58.5"/></g>
+      <g transform="translate(192.0 0)"><path d="M 5.5 0 V 64"/></g>
+      <g transform="translate(212.0 0)"><path d="M 5.5 64 L 5.5 0 L 42.5 64 L 42.5 0"/></g>
+      <g transform="translate(269.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(269.0 0)"><path d="M 46.8 32 H 26.5"/></g>
+    </g>
+    <g transform="translate(343 90)">
+      <g transform="translate(0.0 0)"><path d="M 5.5 5.5 V 58.5"/></g>
+      <g transform="translate(0.0 0)"><path d="M 5.5 5.5 H 21 A 12.25 12.25 0 0 1 21 30 H 5.5"/></g>
+      <g transform="translate(0.0 0)"><path d="M 5.5 30 H 24 A 14.25 14.25 0 0 1 24 58.5 H 5.5"/></g>
+      <g transform="translate(59.0 0)"><path d="M 3 64 L 20 0 L 37 64"/></g>
+      <g transform="translate(59.0 0)"><path d="M 10 44 H 30"/></g>
+      <g transform="translate(108.0 0)"><path d="M 5.5 0 V 58.5 H 36"/></g>
+      <g transform="translate(159.0 0)"><path d="M 3 64 L 20 0 L 37 64"/></g>
+      <g transform="translate(159.0 0)"><path d="M 10 44 H 30"/></g>
+      <g transform="translate(208.0 0)"><path d="M 5.5 64 L 5.5 0 L 42.5 64 L 42.5 0"/></g>
+      <g transform="translate(265.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 0 V 64"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 5.5 H 36"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 29.25 H 30"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 58.5 H 36"/></g>
+    </g>
+  </g>
+</svg>

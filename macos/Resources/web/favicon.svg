@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0077fa"/><path d="M8 21.5l5.2-6.4 3.6 3.9 3.2-4.6L24 21.5z" fill="#fff"/><circle cx="12.2" cy="11.2" r="2.3" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance app icon tile</title>
+  <!-- 蓝底白标圆角方块：favicon / App 图标 / README 头图 -->
+  <rect width="256" height="256" rx="56" fill="#2F7CF6"/>
+  <g transform="translate(6.4 6.4) scale(0.95)">
+    <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 100 54 C 82 54 76 62 76 76 L 76 114 C 76 122 71 127 62 128 C 71 129 76 134 76 142 L 76 180 C 76 194 82 202 100 202"/>
+      <path d="M 156 54 C 174 54 180 62 180 76 L 180 114 C 180 122 185 127 194 128 C 185 129 180 134 180 142 L 180 180 C 180 194 174 202 156 202"/>
+    </g>
+    <rect x="100" y="92" width="56" height="24" rx="12" fill="#FFFFFF"/>
+    <rect x="100" y="140" width="56" height="24" rx="12" fill="#FFFFFF"/>
+  </g>
+</svg>

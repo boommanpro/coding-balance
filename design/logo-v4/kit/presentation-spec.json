@@ -1,0 +1,35 @@
+{
+  "brand": "Coding Balance",
+  "tagline": "额度与余额，一眼掌握",
+  "brief": "macOS 菜单栏应用：火山方舟 Coding Plan 额度与 Venice 余额实时监控，兼本地 AI 网关与生图工作台。为开发者做的个人工具：精密、可靠、工程感、从容。",
+  "adjectives": ["精密", "可靠", "工程感", "从容"],
+  "criteria": "Success: 16px 菜单栏可读、App 图标有力、单色成立、与开发工具品类拉开距离。",
+  "industry": "software",
+  "mockups": ["readme", "app-icon", "terminal", "favicon-tab", "website", "sticker"],
+  "brand_color": "#2F7CF6",
+  "greyscale": false,
+  "designer": "logo-design skill",
+  "round": 3,
+  "symbol_on_tile": "exports/tile-blue.svg",
+  "lockup_on_dark": "exports/lockup-white.svg",
+  "concepts": [
+    {
+      "name": "括号等式 Braced Equals",
+      "symbol": "exports/symbol-master-black.svg",
+      "lockup": "exports/lockup-horizontal.svg",
+      "idea": "一对构造花括号环抱一枚等号：代码的容器，装着两次等量计量，Coding 与 Balance 同框。",
+      "rationale": [
+        "品牌两个词在同一个符号里：花括号=代码，等号=平衡",
+        "构造细节（括号中缝尖、圆帽端点、胶囊等号）让它区别于字体排版的 {=}",
+        "16px 像素测试最稳：菜单栏模板、favicon、App 图标全链路成立",
+        "与 logo 库 1400+ 标无撞车；品牌蓝 #2F7CF6 延续既有资产"
+      ]
+    }
+  ],
+  "recommendation": "括号等式已选定进入交付：主标志、简笔小尺寸版、反白版、品牌蓝单色版、蓝底瓦片与横/竖排组合齐备。",
+  "next_steps": [
+    "全链路应用已完成（README / 官网 / favicon / App 图标 / 工作台 / 菜单栏 / 弹窗）",
+    "商用前建议做一次正式商标检索",
+    "如需印刷刻字，把 stroke 版 master 转填充轮廓"
+  ]
+}

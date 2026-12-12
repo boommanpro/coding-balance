@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept A — Level Beam v2</title>
+  <!-- 配平梁 v2：加大三角支点（底宽64 高40），梁被稳稳托住 -->
+  <circle cx="68" cy="106" r="28" fill="#000000"/>
+  <circle cx="188" cy="106" r="28" fill="#000000"/>
+  <rect x="40" y="134" width="176" height="32" rx="16" fill="#000000"/>
+  <path d="M 128 166 L 160 204 L 96 204 Z" fill="#000000"/>
+</svg>

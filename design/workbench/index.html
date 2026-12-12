@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生图工作台 · 纸感编辑风 · 设计原型</title>
+<style>
+/* ============ 令牌：全部颜色收敛在这 8 个值（见 设计说明.md §2.1） ============ */
+:root {
+  --paper: #faf9f6;
+  --paper-dim: #f1ede4;
+  --line: #e3ded2;
+  --line-ink: #b9b2a2;
+  --ink: #1c1917;
+  --ink-2: #6e6a61;
+  --ink-3: #98948a;
+  --seal: #b0532c;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  font: 13px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+input, textarea, select { font: inherit; color: inherit; }
+::placeholder { color: var(--ink-3); }
+mark { background: #f5e8c8; color: inherit; padding: 0 1px; border-radius: 2px; }
+
+/* 键盘焦点：墨色外描边，不用彩色光晕 */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+
+/* ============ 按钮：墨 / 描边 / 文字 三档，见 §2.3 ============ */
+.btn-ink {
+  background: var(--ink); color: var(--paper);
+  border: 1px solid var(--ink); border-radius: 4px;
+  padding: 7px 18px; letter-spacing: .04em;
+}
+.btn-ink:hover { background: #3a352f; }
+.btn-ink:disabled { opacity: .45; cursor: default; }
+.btn-ink kbd {
+  font-family: var(--mono); font-size: 10px; opacity: .75;
+  border: 1px solid rgba(250, 249, 246, .4); border-radius: 3px; padding: 0 4px; margin-left: 8px;
+}
+.btn-line {
+  border: 1px solid var(--line-ink); border-radius: 4px;
+  padding: 6px 14px; color: var(--ink);
+}
+.btn-line:hover { border-color: var(--ink-3); background: var(--paper-dim); }
+.btn-text { color: var(--ink-2); padding: 4px 2px; }
+.btn-text:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.btn-text[disabled] { color: var(--ink-3); cursor: default; text-decoration: none; }
+
+/* ============ 页头：刊头 + 纯文本状态 ============ */
+.app-header {
+  height: 52px; padding: 0 24px;
+  display: flex; align-items: center; gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.masthead { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.masthead h1 {
+  margin: 0; font: 600 17px/1 var(--serif); letter-spacing: .2em; white-space: nowrap;
+}
+/* 朱砂印章点：全页唯一一点暖色装饰 */
+.seal {
+  width: 9px; height: 9px; background: var(--seal); border-radius: 1px;
+  align-self: center; flex: none;
+}
+.app-status { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.app-status .sep { margin: 0 8px; color: var(--line-ink); }
+.app-status .num { font-family: var(--mono); }
+.header-right { margin-left: auto; }
+
+/* ============ 三栏：栏间发丝线，无卡片 ============ */
+.workbench {
+  height: calc(100% - 52px);
+  display: grid; grid-template-columns: 340px minmax(0, 1fr) 300px;
+}
+.workbench > * { min-height: 0; min-width: 0; }
+.library { border-right: 1px solid var(--line); }
+.controls { border-left: 1px solid var(--line); }
+
+.col-head {
+  flex: none; padding: 14px 18px 10px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.col-head h2 { margin: 0; font: 600 15px/1.3 var(--serif); letter-spacing: .08em; }
+.col-head .ops { margin-left: auto; display: flex; gap: 2px; }
+.col-head .ops .btn-text { font-size: 12px; padding: 2px 6px; }
+.col-scroll { overflow-y: auto; height: calc(100% - 47px); }
+
+/* ============ 提示词库 ============ */
+.lib-search { position: relative; padding: 0 18px 10px; }
+.lib-search input {
+  width: 100%; border: none; border-bottom: 1px solid var(--line-ink);
+  background: transparent; padding: 5px 2px 6px 22px; border-radius: 0;
+}
+.lib-search input:focus { outline: none; border-bottom-color: var(--ink); }
+.lib-search svg { position: absolute; left: 18px; top: 8px; color: var(--ink-3); }
+.lib-search kbd {
+  position: absolute; right: 20px; top: 7px;
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3);
+  border: 1px solid var(--line-ink); border-radius: 3px; padding: 0 4px;
+}
+.lib-filters { display: flex; gap: 8px; padding: 0 18px 12px; }
+
+/* 朴素下拉：细线 + 自绘箭头 */
+.select {
+  position: relative; flex: 1; min-width: 0;
+}
+.select select {
+  width: 100%; appearance: none; -webkit-appearance: none;
+  background: transparent; border: 1px solid var(--line-ink); border-radius: 4px;
+  padding: 4px 22px 4px 9px; font-size: 12px; color: var(--ink);
+}
+.select select:hover { border-color: var(--ink-3); }
+.select select:focus { outline: none; border-color: var(--ink); }
+.select::after {
+  content: ""; position: absolute; right: 9px; top: 50%;
+  width: 6px; height: 6px; border-right: 1px solid var(--ink-2); border-bottom: 1px solid var(--ink-2);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+
+.lib-meta {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 0 18px 8px; font-size: 12px; color: var(--ink-2);
+}
+.lib-meta .num { font-family: var(--mono); }
+
+/* 列表条目：发丝线分隔 + 纯文字元信息 */
+.prompt-list { border-top: 1px solid var(--line); }
+.pitem {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px;
+  width: 100%; text-align: left; padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  position: relative; transition: background .12s;
+}
+.pitem:hover { background: var(--paper-dim); }
+.pitem.active { background: var(--paper-dim); }
+.pitem.active::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--ink);
+}
+.ptitle { font-weight: 600; font-size: 13px; line-height: 1.45; }
+.pmeta { margin-top: 3px; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pmeta .num { font-family: var(--mono); }
+.psnippet {
+  margin-top: 4px; font-size: 12px; line-height: 1.55; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pstar { position: absolute; right: 14px; top: 12px; color: var(--ink-3); opacity: 0; transition: opacity .12s; font-size: 13px; }
+.pitem:hover .pstar, .pstar.on { opacity: 1; }
+.pstar.on { color: var(--seal); }
+
+/* 占位缩图：几组「画作」色调 */
+.thumb { width: 56px; height: 56px; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+.art-dawn    { background: radial-gradient(120% 90% at 30% 20%, #e8d5b5 0%, #cf9d6d 38%, #8a5a44 72%, #4a3830 100%); }
+.art-indigo  { background: radial-gradient(130% 100% at 70% 25%, #d8d4c8 0%, #9aa0a8 40%, #4d5866 75%, #23272e 100%); }
+.art-moss    { background: radial-gradient(120% 110% at 40% 70%, #dfe0cd 0%, #a8b08a 45%, #6a7454 78%, #38402c 100%); }
+.art-inkwash { background: radial-gradient(140% 110% at 60% 20%, #f4f1e8 0%, #c9c4b6 45%, #8b867a 80%, #55514a 100%); }
+.art-clay    { background: radial-gradient(130% 100% at 30% 60%, #ecd2c4 0%, #c98d6f 48%, #96543a 82%, #58301f 100%); }
+.art-night   { background: radial-gradient(120% 90% at 50% 30%, #c9ccd6 0%, #7d8394 40%, #3d4354 74%, #191c26 100%); }
+
+.library-foot { padding: 12px 18px; border-top: 1px solid var(--line); text-align: center; }
+
+/* ============ 中间操作区 ============ */
+.stage { display: flex; flex-direction: column; padding: 16px 26px 14px; gap: 12px; }
+.field-head { display: flex; align-items: baseline; gap: 12px; }
+.field-label { font-size: 12px; color: var(--ink-2); letter-spacing: .06em; }
+.field-head .ops { margin-left: auto; display: flex; gap: 8px; }
+.field-count { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+.prompt-box {
+  width: 100%; border: none; border-bottom: 1px solid var(--line-ink); border-radius: 0;
+  background: transparent; resize: none; padding: 2px 2px 10px;
+  font-size: 14px; line-height: 1.8; min-height: 66px;
+}
+.prompt-box:focus { outline: none; border-bottom-color: var(--ink); }
+
+.subtle-row { display: flex; align-items: baseline; gap: 10px; }
+.subtle-row .btn-text { font-size: 12px; }
+
+.refs-row { display: flex; align-items: center; gap: 10px; }
+.refs-row .field-label b { color: var(--ink); font-weight: 500; }
+.ref-add {
+  width: 64px; height: 64px; flex: none;
+  border: 1px dashed var(--line-ink); border-radius: 6px; color: var(--ink-2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px;
+}
+.ref-add:hover { border-color: var(--ink); color: var(--ink); background: var(--paper-dim); }
+.ref-thumb { width: 64px; height: 64px; border-radius: 6px; border: 1px solid var(--line-ink); }
+.ref-flag { font-size: 10px; color: var(--ink-2); border: 1px solid var(--line-ink); border-radius: 3px; padding: 0 4px; margin-top: 4px; display: inline-block; }
+
+.actions { display: flex; align-items: center; gap: 14px; }
+
+/* 结果画布：凹底装裱 */
+.canvas {
+  flex: 1; min-height: 180px; position: relative;
+  background: var(--paper-dim); border-radius: 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.canvas.has-result { justify-content: flex-start; padding: 18px; }
+.canvas .empty-word { font: 600 17px/1.4 var(--serif); letter-spacing: .12em; color: var(--ink-2); }
+.canvas .empty-hint { font-size: 12px; color: var(--ink-3); }
+.result-frame {
+  height: 100%; width: 100%; display: flex; align-items: center; justify-content: center;
+}
+.artwork {
+  width: min(420px, 70%); aspect-ratio: 4 / 3; border-radius: 6px;
+  border: 1px solid var(--line-ink); box-shadow: 0 1px 0 rgba(28, 25, 23, .06);
+  cursor: zoom-in;
+}
+.pending { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.spin {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  border: 2px solid var(--line-ink); border-top-color: var(--seal);
+  animation: spin .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 历史条：接触印样 */
+.history-head { display: flex; align-items: baseline; gap: 12px; }
+.history-head h2 { margin: 0; font: 600 15px/1.3 var(--serif); letter-spacing: .08em; }
+.history-head .hint { font-size: 11px; color: var(--ink-3); }
+.history { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.h-item { flex: none; width: 96px; text-align: left; }
+.h-item .himg {
+  width: 96px; height: 96px; border-radius: 4px; border: 1px solid var(--line);
+  transition: border-color .12s;
+}
+.h-item:hover .himg { border-color: var(--ink-3); }
+.h-item.current .himg { border-color: var(--ink); }
+.h-item .hcap {
+  display: block; margin-top: 3px; font-family: var(--mono); font-size: 10px; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.h-item .hbadge { font-size: 10px; color: var(--seal); }
+
+/* ============ 右侧参数 ============ */
+.controls-scroll { padding: 4px 18px 18px; overflow-y: auto; height: calc(100% - 47px); }
+.field { margin-bottom: 15px; }
+.field > label { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 5px; }
+.field > label em { font-style: normal; color: var(--ink-3); font-size: 11px; margin-left: 6px; }
+.field .select, .field input[type="text"], .field input[type="number"], .field textarea {
+  width: 100%;
+}
+.field input[type="text"], .field input[type="number"], .field textarea {
+  background: transparent; border: 1px solid var(--line-ink); border-radius: 4px;
+  padding: 5px 9px; font-size: 12.5px;
+}
+.field textarea { font-family: var(--mono); font-size: 11.5px; resize: none; }
+.field input:hover, .field textarea:hover, .field .select select:hover { border-color: var(--ink-3); }
+.field input:focus, .field textarea:focus, .field .select select:focus { outline: none; border-color: var(--ink); }
+.model-info { margin-top: 7px; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
+.model-info .num { font-family: var(--mono); font-size: 11px; }
+.two-col { display: flex; gap: 10px; }
+.two-col > div { flex: 1; min-width: 0; }
+
+/* ============ 右侧面板（详情 / AI 优化）+ 遮罩 ============ */
+.mask {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(28, 25, 23, .28);
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.mask.show { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+  width: min(480px, 92vw);
+  background: var(--paper); border-left: 1px solid var(--line);
+  transform: translateX(102%); transition: transform .24s cubic-bezier(.3, .8, .3, 1);
+  display: flex; flex-direction: column;
+}
+.sheet.show { transform: translateX(0); }
+.sheet-head { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); position: relative; }
+.sheet-head h3 { margin: 0; font: 600 17px/1.4 var(--serif); padding-right: 30px; }
+.sheet-sub { margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.sheet-sub .num { font-family: var(--mono); }
+.sheet-close {
+  position: absolute; right: 14px; top: 16px; width: 26px; height: 26px;
+  color: var(--ink-2); border-radius: 4px; display: grid; place-items: center; font-size: 15px;
+}
+.sheet-close:hover { background: var(--paper-dim); color: var(--ink); }
+.sheet-notice {
+  flex: none; margin: 10px 20px 0; padding: 7px 12px;
+  border: 1px solid var(--seal); border-radius: 4px;
+  color: var(--seal); font-size: 12px; display: none;
+}
+.sheet-notice.show { display: block; }
+.sheet-body { flex: 1; overflow-y: auto; padding: 14px 20px 18px; }
+.sheet-tabs { display: flex; gap: 18px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.sheet-tab {
+  padding: 8px 2px; font-size: 13px; color: var(--ink-2);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.sheet-tab:hover { color: var(--ink); }
+.sheet-tab.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+
+.section-label { font-size: 12px; color: var(--ink-2); letter-spacing: .06em; margin: 14px 0 8px; }
+.block-row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.block-no { font-family: var(--mono); font-size: 10px; color: var(--ink-3); flex: none; width: 26px; }
+.block-text { font-size: 12.5px; line-height: 1.6; color: var(--ink); }
+.slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.slot-grid .field { margin-bottom: 0; }
+
+.sheet-foot { flex: none; padding: 12px 20px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+
+/* AI 优化：方向卡 */
+.dir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dir {
+  text-align: left; border: 1px solid var(--line-ink); border-radius: 4px;
+  padding: 9px 11px; transition: border-color .12s, background .12s;
+}
+.dir:hover { border-color: var(--ink-3); }
+.dir.active { border-color: var(--ink); background: var(--paper-dim); box-shadow: inset 0 0 0 1px var(--ink); }
+.dir b { display: block; font-size: 13px; font-weight: 600; }
+.dir.active b { color: var(--ink); }
+.dir small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.5; color: var(--ink-2); }
+
+/* ============ 灯箱 ============ */
+.lightbox {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(20, 18, 16, .92);
+  display: none; align-items: center; justify-content: center;
+}
+.lightbox.show { display: flex; }
+.lightbox img, .lightbox .artwork { max-width: 78vw; max-height: 82vh; cursor: grab; border-color: rgba(250, 249, 246, .25); }
+.lightbox .hint { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(250, 249, 246, .5); font-size: 12px; }
+
+/* 窄窗口 */
+@media (max-width: 1100px) {
+  body { overflow: auto; }
+  .workbench { grid-template-columns: 1fr; height: auto; }
+  .library, .controls { border: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="masthead">
+    <span class="seal" title="Coding Balance"></span>
+    <h1>生图工作台</h1>
+    <span class="app-status">本地网关<span class="sep">·</span>:18790<span class="sep">·</span><span class="num">54</span> 个模型<span class="sep">·</span>Key 工作台专用</span>
+  </div>
+  <div class="header-right"><button class="btn-text">文档</button></div>
+</header>
+
+<main class="workbench">
+
+  <!-- 左：提示词库 -->
+  <aside class="library" aria-label="提示词库">
+    <div class="col-head">
+      <h2>提示词库</h2>
+      <div class="ops">
+        <button class="btn-text">更新</button>
+        <button class="btn-text">列表</button>
+        <button class="btn-text">网格</button>
+      </div>
+    </div>
+    <div class="lib-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="libSearch" type="text" placeholder="搜索标题、标签或提示词内容…" aria-label="搜索提示词">
+      <kbd>⌘K</kbd>
+    </div>
+    <div class="lib-filters">
+      <div class="select"><select aria-label="来源"><option>全部来源</option><option>案例</option><option>预设</option><option>我添加的</option><option>收藏</option></select></div>
+      <div class="select"><select aria-label="分类"><option>全部分类</option><option>场景与叙事</option><option>人物与角色</option><option>插画与艺术</option></select></div>
+    </div>
+    <div class="lib-meta"><span><span class="num">587</span> 条</span><span>点开一条，在它的基础上改</span></div>
+    <div class="prompt-list" id="promptList"></div>
+    <div class="library-foot"><button class="btn-text">＋ 添加我的提示词</button></div>
+  </aside>
+
+  <!-- 中：操作区 -->
+  <section class="stage" aria-label="操作区">
+    <div>
+      <div class="field-head">
+        <span class="field-label">提示词</span>
+        <span class="field-count">21 / 10,000 字</span>
+        <div class="ops">
+          <button class="btn-text" id="openRefineBtn">AI 优化</button>
+          <button class="btn-text">存入库</button>
+          <button class="btn-text">复制</button>
+          <button class="btn-text">清空</button>
+        </div>
+      </div>
+      <textarea class="prompt-box" id="promptBox" spellcheck="false">雪山顶上的日出，一顶橙色帐篷，广角风景摄影</textarea>
+    </div>
+
+    <div class="subtle-row">
+      <span class="field-label">负面提示词</span>
+      <span class="field-count">模型支持时生效</span>
+      <div class="ops" style="margin-left:auto"><button class="btn-text">展开</button></div>
+    </div>
+
+    <div class="refs-row">
+      <span class="field-label">参考图 <b>0 / 16</b> 张</span>
+      <button class="ref-add">＋<span>添加 · 粘贴</span></button>
+    </div>
+
+    <div class="actions">
+      <button class="btn-ink" id="generateBtn">生成图像<kbd>⌘↩</kbd></button>
+      <button class="btn-text">随机灵感</button>
+      <span id="genStatus" class="field-count"></span>
+    </div>
+
+    <div class="canvas" id="canvas">
+      <div class="empty-word" id="canvasWord">还没有生成结果</div>
+      <div class="empty-hint" id="canvasHint">写一条提示词，或从左侧提示词库挑一条，带上一张参考图也行</div>
+    </div>
+
+    <div>
+      <div class="history-head">
+        <h2>历史</h2>
+        <span class="hint">点击放大 · 点说明回填 · 悬停可「用作参考图」或删除</span>
+      </div>
+      <div class="history" id="history">
+        <button class="h-item"><span class="himg art-dawn"></span><span class="hbadge">参考 2</span><span class="hcap">venice/gpt-imag…</span></button>
+        <button class="h-item"><span class="himg art-indigo"></span><span class="hcap">venice/flux-3-…</span></button>
+        <button class="h-item"><span class="himg art-moss"></span><span class="hcap">venice/nano-b…</span></button>
+        <button class="h-item"><span class="himg art-inkwash"></span><span class="hcap">venice/krea-3…</span></button>
+        <button class="h-item"><span class="himg art-clay"></span><span class="hcap">venice/seedrea…</span></button>
+        <button class="h-item"><span class="himg art-night"></span><span class="hcap">venice/gpt-imag…</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：生成参数 -->
+  <aside class="controls" aria-label="生成参数">
+    <div class="col-head"><h2>生成参数</h2></div>
+    <div class="controls-scroll">
+      <div class="field">
+        <label>模型</label>
+        <div class="select">
+          <select aria-label="模型">
+            <option selected>GPT Image 2.5 Flare ★ · 可带参考图</option>
+            <option>Nano Banana 2 · 可带参考图</option>
+            <option>Flux 3.1 · 可带参考图</option>
+            <option>Seedream V5.5 · 可带参考图</option>
+            <option>Venice SD35</option>
+          </select>
+        </div>
+        <div class="model-info">
+          Venice · <span class="num">gpt-image-2-5-flare</span><br>
+          <span class="num">1K $0.03–$0.07 · 2K $0.04–$0.15 · 4K $0.05–$0.23</span><br>
+          参考图：最多 16 张，比例可跟随首图
+        </div>
+      </div>
+      <div class="field"><label>宽高比</label><div class="select"><select><option>1:1</option><option>3:2</option><option>16:9</option><option>9:16</option></select></div></div>
+      <div class="field"><label>分辨率</label><div class="select"><select><option>1K</option><option>2K</option><option>4K</option></select></div></div>
+      <div class="field"><label>质量 <em>（影响计费）</em></label><div class="select"><select><option>high</option><option>medium</option><option>low</option></select></div></div>
+      <div class="field"><label>高级参数 <em>（JSON，供应商特有）</em></label><textarea rows="2" spellcheck="false">{"hide_watermark":true,"steps":20}</textarea></div>
+      <div class="two-col">
+        <div class="field"><label>随机种子 <em>（留空随机）</em></label><input type="text" placeholder="随机"></div>
+        <div class="field"><label>每次生成张数</label><div class="select"><select><option>1 张</option><option>2 张</option><option>4 张</option></select></div></div>
+      </div>
+      <div class="field"><label>输出格式</label><div class="select"><select><option>PNG（无损）</option><option>JPEG</option><option>WebP</option></select></div></div>
+    </div>
+  </aside>
+</main>
+
+<!-- 遮罩：点空白关闭的载体（§3.1） -->
+<div class="mask" id="mask"></div>
+
+<!-- 详情面板 -->
+<aside class="sheet" id="detailSheet" aria-label="提示词详情">
+  <div class="sheet-head">
+    <h3 id="detailTitle">雪山日出帐篷</h3>
+    <div class="sheet-sub">案例 · 场景与叙事 · <span class="num">1.2k</span> 字 · @Naiknelofa…</div>
+    <button class="sheet-close" data-close aria-label="关闭（Esc）">×</button>
+  </div>
+  <div class="sheet-tabs">
+    <button class="sheet-tab active">原文</button>
+    <button class="sheet-tab">分段修改</button>
+    <button class="sheet-tab">相似提示词</button>
+    <button class="sheet-tab">写法指南</button>
+  </div>
+  <div class="sheet-body">
+    <div class="section-label">变量填值</div>
+    <div class="slot-grid">
+      <div class="field"><label>国家名</label><input type="text" placeholder="如：冰岛"></div>
+      <div class="field"><label>季节</label><input type="text" placeholder="如：深秋"></div>
+    </div>
+    <div class="section-label">原文</div>
+    <div class="block-row"><span class="block-no">01</span><span class="block-text">Doodle Country Illustration — create a charming, highly detailed hand-drawn doodle illustration, designed like a whimsical travel journal page.</span></div>
+    <div class="block-row"><span class="block-no">02</span><span class="block-text">Fill the page with tiny landmarks, roads, trains, mountains and coastlines, densely packed but balanced.</span></div>
+    <div class="block-row"><span class="block-no">03</span><span class="block-text">Warm paper texture background, ink linework with selective watercolor accents.</span></div>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn-ink">用作提示词</button>
+    <button class="btn-line">AI 优化</button>
+    <button class="btn-text" style="margin-left:auto">查看原图</button>
+  </div>
+</aside>
+
+<!-- AI 优化面板 -->
+<aside class="sheet" id="refineSheet" aria-label="AI 优化">
+  <div class="sheet-head">
+    <h3>AI 优化提示词</h3>
+    <div class="sheet-sub">把这条提示词交给对话模型改写 · <span class="num">deepseek-v4-1-flash</span> · <span class="num">$0.001</span>/次</div>
+    <button class="sheet-close" data-close aria-label="关闭（Esc）">×</button>
+  </div>
+  <div class="sheet-notice" id="refineNotice">正在优化，再点一次空白处关闭</div>
+  <div class="sheet-body">
+    <div class="section-label">指定内容（要画什么）</div>
+    <textarea class="prompt-box" style="min-height:52px" spellcheck="false">洱海边的一顶白色帐篷，清晨的苍山</textarea>
+    <div class="section-label">方向</div>
+    <div class="dir-grid" id="dirGrid">
+      <button class="dir active"><b>套用风格，嵌入指定内容</b><small>看中某条案例的写法，把画面换成你的内容</small></button>
+      <button class="dir"><b>丰富细节</b><small>在原提示词上补足材质、光线与层次</small></button>
+      <button class="dir"><b>提升真实感</b><small>补摄影语言：镜头、景深、胶片</small></button>
+      <button class="dir"><b>精简</b><small>去掉冗词，保留主干描述</small></button>
+    </div>
+    <div class="section-label">结果</div>
+    <div class="block-row" id="refineResult"><span class="block-no">—</span><span class="block-text" style="color:var(--ink-3)">选好方向，点「开始优化」。</span></div>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn-ink" id="runRefineBtn">开始优化</button>
+    <button class="btn-text">版本 1 / 1</button>
+  </div>
+</aside>
+
+<!-- 灯箱 -->
+<div class="lightbox" id="lightbox">
+  <div class="art-dawn" style="width:min(560px,70vw);aspect-ratio:4/3;border-radius:6px"></div>
+  <div class="hint">点击图片外任意区域关闭 · ←/→ 切换</div>
+</div>
+
+<script>
+/* ---------- 数据与列表渲染 ---------- */
+const PROMPTS = [
+  { title: '动漫动作短片设定分镜板', cat: '场景与叙事', len: '4.0k', by: '@Strength04_X', art: 'art-indigo', snip: 'Create a single vertical anime animation development board for an original high-energy action short film titled "Underground Train Yard Clash."' },
+  { title: '国家旅行涂鸦地图插画', cat: '插画与艺术', len: '1.2k', by: '@Naiknelofa…', art: 'art-dawn', snip: 'Doodle Country Illustration — create a charming, highly detailed hand-drawn doodle illustration of a country, like a travel journal page.' },
+  { title: '日系 Chibi 互动小插画', cat: '人物与角色', len: '1.3k', by: '@Sairah_0', art: 'art-clay', snip: 'Create a cute hand-drawn Japanese chibi illustration of two characters sharing one interactive picture book scene.' },
+  { title: '咖啡馆旅行手账分栏页', cat: '文档与出版物', len: '3.1k', by: '@Taaruk_', art: 'art-moss', snip: 'Create a cohesive editorial travel-journal image inspired by a coffee shop notebook spread, with hand-written captions.' },
+  { title: '厚涂建筑地标艺术海报', cat: '插画与艺术', len: '2.6k', by: '@Nai' , art: 'art-night', snip: 'Create a sophisticated fine-art architectural painting of a landmark at dusk, thick impasto brushwork.' },
+  { title: '幼儿词汇拆解学习卡', cat: '文档与出版物', len: '992', by: '@Naiknelo…', art: 'art-inkwash', snip: 'Create a clean, child-friendly educational vocabulary poster with one large word and four small scenes.' },
+];
+const listEl = document.getElementById('promptList');
+function renderList(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const items = PROMPTS.filter((p) => !q || (p.title + p.snip + p.cat).toLowerCase().includes(q));
+  listEl.innerHTML = '';
+  items.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'pitem' + (i === 1 && !q ? ' active' : '');
+    b.innerHTML = `<span class="thumb ${p.art}"></span>
+      <span><span class="ptitle">${p.title}</span>
+      <span class="pmeta">${p.cat} · <span class="num">${p.len}</span> 字 · ${p.by}</span>
+      <span class="psnippet">${p.snip}</span></span>
+      <span class="pstar" title="收藏">★</span>`;
+    b.addEventListener('click', () => openSheet('detail'));
+    listEl.appendChild(b);
+  });
+  if (!items.length) listEl.innerHTML = '<div style="padding:32px;text-align:center;color:var(--ink-3)">没有匹配的提示词</div>';
+}
+renderList();
+document.getElementById('libSearch').addEventListener('input', (e) => renderList(e.target.value));
+
+/* 收藏：悬停浮现，点了变朱砂 */
+listEl.addEventListener('click', (e) => {
+  const star = e.target.closest('.pstar');
+  if (star) { star.classList.toggle('on'); e.stopPropagation(); }
+});
+
+/* ---------- 层级管理：mask / sheet / lightbox，点空白与 Esc（§3.1、§3.2） ---------- */
+const mask = document.getElementById('mask');
+const detailSheet = document.getElementById('detailSheet');
+const refineSheet = document.getElementById('refineSheet');
+const refineNotice = document.getElementById('refineNotice');
+const lightbox = document.getElementById('lightbox');
+let refineRunning = false, refineArmedAt = 0, noticeTimer = null;
+
+function topLayer() {
+  if (lightbox.classList.contains('show')) return lightbox;
+  if (refineSheet.classList.contains('show')) return refineSheet;
+  if (detailSheet.classList.contains('show')) return detailSheet;
+  return null;
+}
+function syncMask() {
+  const any = detailSheet.classList.contains('show') || refineSheet.classList.contains('show');
+  mask.classList.toggle('show', any);
+}
+function openSheet(which) {
+  (which === 'refine' ? refineSheet : detailSheet).classList.add('show');
+  hideRefineNotice();
+  syncMask();
+}
+function closeSheet(el) {
+  el.classList.remove('show');
+  if (el === refineSheet) hideRefineNotice();
+  syncMask();
+}
+mask.addEventListener('click', () => {
+  if (refineSheet.classList.contains('show')) {
+    if (refineRunning && Date.now() - refineArmedAt > 5000) { showRefineNotice(); return; }
+  }
+  closeSheet(topLayer() || detailSheet);
+});
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheet(b.closest('.sheet'))));
+document.getElementById('openRefineBtn').addEventListener('click', () => openSheet('refine'));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const t = e.target;
+  if (t instanceof Element && t.closest('input, textarea, [contenteditable="true"]')) return; // 输入中先不动层
+  const top = topLayer();
+  if (top) closeSheet(top);
+});
+
+/* ---------- AI 优化：running 态与两段式关闭 ---------- */
+function showRefineNotice() {
+  refineNotice.classList.add('show');
+  refineArmedAt = Date.now();
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(hideRefineNotice, 5000);
+}
+function hideRefineNotice() {
+  refineNotice.classList.remove('show');
+  refineArmedAt = 0;
+}
+document.getElementById('runRefineBtn').addEventListener('click', () => {
+  const btn = document.getElementById('runRefineBtn');
+  const out = document.querySelector('#refineResult .block-text');
+  refineRunning = true; btn.disabled = true; btn.textContent = '优化中…';
+  out.innerHTML = '<span class="pending"><span class="spin"></span>正在按「套用风格」改写…</span>';
+  setTimeout(() => {
+    refineRunning = false; btn.disabled = false; btn.textContent = '开始优化';
+    out.textContent = 'A white tent by the shore of Erhai Lake at dawn, Cangshan mountains in soft morning haze, wide-angle landscape photography, warm first light on canvas.';
+    hideRefineNotice();
+  }, 2600);
+});
+/* 方向卡选择 */
+document.getElementById('dirGrid').addEventListener('click', (e) => {
+  const d = e.target.closest('.dir');
+  if (!d) return;
+  document.querySelectorAll('#dirGrid .dir').forEach((x) => x.classList.remove('active'));
+  d.classList.add('active');
+});
+
+/* ---------- 生成：画布 pending → 结果，并落一条历史 ---------- */
+const canvas = document.getElementById('canvas');
+document.getElementById('generateBtn').addEventListener('click', () => {
+  const word = document.getElementById('canvasWord'), hint = document.getElementById('canvasHint');
+  document.getElementById('genStatus').textContent = '已提交，后台生成中，可以继续改提示词';
+  canvas.classList.remove('has-result');
+  canvas.innerHTML = `<div class="pending"><span class="spin"></span><span>生成中 · ${document.getElementById('promptBox').value.slice(0, 18)}…</span></div>`;
+  setTimeout(() => {
+    document.getElementById('genStatus').textContent = '';
+    canvas.classList.add('has-result');
+    canvas.innerHTML = `<div class="result-frame"><div class="artwork art-dawn" title="点击放大"></div></div>`;
+    canvas.querySelector('.artwork').addEventListener('click', () => lightbox.classList.add('show'));
+    const h = document.createElement('button');
+    h.className = 'h-item current';
+    h.innerHTML = `<span class="himg art-dawn"></span><span class="hcap">venice/gpt-imag…</span>`;
+    h.addEventListener('click', () => lightbox.classList.add('show'));
+    document.getElementById('history').prepend(h);
+  }, 2400);
+});
+/* 历史与灯箱 */
+document.getElementById('history').addEventListener('click', (e) => {
+  if (e.target.closest('.himg')) lightbox.classList.add('show');
+});
+lightbox.addEventListener('click', (e) => {
+  if (!e.target.closest('.artwork') && !e.target.closest('img')) lightbox.classList.remove('show');
+});
+</script>
+</body>
+</html>

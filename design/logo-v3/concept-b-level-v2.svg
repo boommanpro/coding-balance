@@ -1,0 +1,8 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- B v2: vial ticks tightened to +/-48 so they read as the two centre lines of the
+       level the bubble sits between, not as a face. -->
+  <rect x="28" y="84" width="200" height="88" rx="44" stroke="#000000" stroke-width="22" fill="none"/>
+  <circle cx="128" cy="128" r="26" fill="#000000"/>
+  <rect x="74" y="106" width="12" height="44" rx="6" fill="#000000"/>
+  <rect x="170" y="106" width="12" height="44" rx="6" fill="#000000"/>
+</svg>

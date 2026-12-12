@@ -1,0 +1,63 @@
+{
+  "brand": "Coding Balance",
+  "tagline": "额度与余额，停在菜单栏",
+  "brief": "macOS 菜单栏工具：实时监控火山方舟 Coding Plan 额度与 Venice 余额，兼本地 AI 网关。标志须在 16px 菜单栏以黑白单色成立，也要能做 App 图标与 README 头图。",
+  "adjectives": [
+    "precise",
+    "engineered",
+    "quiet",
+    "reliable",
+    "native"
+  ],
+  "criteria": "Success: level-bubble metaphor reads without explanation at menu-bar size, monochrome-first, distinct from every quota-ring competitor.",
+  "industry": "software",
+  "nav": [
+    "功能",
+    "下载",
+    "接入",
+    "更新历史"
+  ],
+  "brand_color": "#2F7CF6",
+  "greyscale": true,
+  "designer": "logo-design skill (Kaankiziltug workflow)",
+  "round": 1,
+  "concepts": [
+    {
+      "name": "Spirit Level",
+      "symbol": "symbol-master.svg",
+      "lockup": "lockup-stacked.svg",
+      "idea": "水准仪气泡恰好居中——测量平衡的仪器，气泡居中即额度健康。",
+      "rationale": [
+        "隐喻直接来自品牌词 Balance，非装饰",
+        "菜单栏状态条的天然形状，黑白模板最稳",
+        "dev-tools 类别无同类隐喻（库内 1432 例无撞车）"
+      ]
+    },
+    {
+      "name": "Rocker C",
+      "symbol": "../concept-a-rocker-c-v2.svg",
+      "idea": "字母 C 静停在自己的支点圆上。",
+      "rationale": [
+        "首字母直接成立",
+        "小尺寸极清晰",
+        "支点叙事较安静"
+      ]
+    },
+    {
+      "name": "Pans B",
+      "symbol": "../concept-c-pans-b-v2.svg",
+      "idea": "字母 B 的双碗是两枚等重秤盘。",
+      "rationale": [
+        "首字母+含义一体",
+        "几何单线工程审美",
+        "等重暗线需点破"
+      ]
+    }
+  ],
+  "recommendation": "Spirit Level — 水准仪是「测量平衡的仪器」，气泡居中=余额健康；横胶囊天生是菜单栏形态，16px 黑白最稳，与所有进度环竞品拉开距离。",
+  "next_steps": [
+    "选定方向后进入精修与色彩",
+    "输出全部变体、favicon/App 图标与菜单栏模板",
+    "一页使用指南与交接"
+  ]
+}

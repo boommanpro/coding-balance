@@ -1,0 +1,6 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- A v4: bigger dot fused INTO the C's bottom band (5px overlap), no pinch point -
+       reads as counterweight seated in the C, one solid object. -->
+  <path d="M 175.6 154.8 A 64 64 0 1 1 175.6 69.2" stroke="#000000" stroke-width="32" fill="none"/>
+  <circle cx="128" cy="205" r="18" fill="#000000"/>
+</svg>

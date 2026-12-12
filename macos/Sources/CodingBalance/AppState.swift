@@ -227,43 +227,51 @@ final class AppState: NSObject, ObservableObject {
         gateway.isListening ? " · 网关运行中 · 今日 \(gateway.today.requests) 次" : nil
     }
 
-    /// 品牌 Logo 小图（蓝底 + 白色 </>），与弹窗头部 BrandLogoView / AppIcon 一致
+    /// 品牌 Logo 小图（黑白单色模板：括号等式，与新品牌标志一致）。
+    /// isTemplate = true，系统按菜单栏深浅色自动反色。
     private func makeLogoImage(size: CGFloat = 18) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size))
-        image.isTemplate = false
+        image.isTemplate = true
         image.lockFocus()
         defer { image.unlockFocus() }
 
-        let rect = NSRect(x: 0, y: 0, width: size, height: size)
-        NSColor(calibratedRed: 47 / 255, green: 124 / 255, blue: 246 / 255, alpha: 1).setFill()
-        NSBezierPath(roundedRect: rect, xRadius: size * 0.27, yRadius: size * 0.27).fill()
+        // 与 symbol-small.svg 同比例：256 画布、括号描边 28、等号两画 56x26(圆角13)。
+        // 符号视觉边界 156x172，按 size/210 缩放居中（≈0.74x0.82 视宽高，菜单栏大小合适）
+        let s = size / 210.0
+        func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+            NSPoint(x: size / 2 + (x - 128) * s, y: size / 2 + (y - 128) * s)
+        }
 
-        let path = NSBezierPath()
-        let lw = size * 0.115
-        path.lineWidth = lw
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        let insetX = size * 0.26          // 尖括号左右端点
-        let insetM = size * 0.05          // 尖括号臂到中心距离
-        let y0 = size * 0.32
-        let y1 = size * 0.68
-        let midX = size / 2
-        let midY = size / 2
-        // 左尖括号 <
-        path.move(to: NSPoint(x: insetX, y: midY))
-        path.line(to: NSPoint(x: midX - insetM, y: y0))
-        path.move(to: NSPoint(x: insetX, y: midY))
-        path.line(to: NSPoint(x: midX - insetM, y: y1))
-        // 右尖括号 >
-        path.move(to: NSPoint(x: size - insetX, y: midY))
-        path.line(to: NSPoint(x: midX + insetM, y: y0))
-        path.move(to: NSPoint(x: size - insetX, y: midY))
-        path.line(to: NSPoint(x: midX + insetM, y: y1))
-        // 斜杠 /
-        path.move(to: NSPoint(x: midX + lw * 0.5, y: y0))
-        path.line(to: NSPoint(x: midX - lw * 0.5, y: y1))
-        NSColor.white.setStroke()
-        path.stroke()
+        func brace(_ mirrored: Bool) -> NSBezierPath {
+            func x(_ v: CGFloat) -> CGFloat { mirrored ? 256 - v : v }
+            let p = NSBezierPath()
+            p.move(to: pt(x(100), 56))
+            p.curve(to: pt(x(77), 76), controlPoint1: pt(x(83), 56), controlPoint2: pt(x(77), 63))
+            p.line(to: pt(x(77), 114))
+            p.curve(to: pt(x(64), 128), controlPoint1: pt(x(77), 122), controlPoint2: pt(x(72), 127))
+            p.curve(to: pt(x(77), 142), controlPoint1: pt(x(72), 129), controlPoint2: pt(x(77), 134))
+            p.line(to: pt(x(77), 180))
+            p.curve(to: pt(x(100), 200), controlPoint1: pt(x(77), 193), controlPoint2: pt(x(83), 200))
+            p.lineCapStyle = .round
+            p.lineJoinStyle = .round
+            return p
+        }
+
+        NSColor.black.setStroke()
+        for mirrored in [false, true] {
+            let path = brace(mirrored)
+            path.lineWidth = 28 * s
+            path.stroke()
+        }
+
+        NSColor.black.setFill()
+        for yTop in [91.0, 139.0] {
+            let origin = pt(100, yTop)
+            let bar = NSBezierPath(roundedRect: NSRect(x: origin.x, y: origin.y,
+                                                       width: 56 * s, height: 26 * s),
+                                   xRadius: 13 * s, yRadius: 13 * s)
+            bar.fill()
+        }
         return image
     }
 

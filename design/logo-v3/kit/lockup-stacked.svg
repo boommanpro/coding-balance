@@ -1,0 +1,35 @@
+<svg width="713" height="156" viewBox="0 0 713 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Coding Balance lockup</title>
+  <g stroke="#000000" stroke-width="11" fill="none">
+    <g transform="translate(343 0)">
+      <g transform="translate(0.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(61.0 0)"><path d="M 26.5 5.5 A 26.5 26.5 0 0 1 26.5 58.5 A 26.5 26.5 0 0 1 26.5 5.5 Z"/></g>
+      <g transform="translate(123.0 0)"><path d="M 5.5 5.5 H 22 A 26.5 26.5 0 0 1 22 58.5 H 5.5"/></g>
+      <g transform="translate(123.0 0)"><path d="M 5.5 5.5 V 58.5"/></g>
+      <g transform="translate(192.0 0)"><path d="M 5.5 0 V 64"/></g>
+      <g transform="translate(212.0 0)"><path d="M 5.5 64 L 5.5 0 L 42.5 64 L 42.5 0"/></g>
+      <g transform="translate(269.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(269.0 0)"><path d="M 46.8 32 H 26.5"/></g>
+    </g>
+    <g transform="translate(343 90)">
+      <g transform="translate(0.0 0)"><path d="M 5.5 5.5 V 58.5"/></g>
+      <g transform="translate(0.0 0)"><path d="M 5.5 5.5 H 21 A 12.25 12.25 0 0 1 21 30 H 5.5"/></g>
+      <g transform="translate(0.0 0)"><path d="M 5.5 30 H 24 A 14.25 14.25 0 0 1 24 58.5 H 5.5"/></g>
+      <g transform="translate(59.0 0)"><path d="M 3 64 L 20 0 L 37 64"/></g>
+      <g transform="translate(59.0 0)"><path d="M 10 44 H 30"/></g>
+      <g transform="translate(108.0 0)"><path d="M 5.5 0 V 58.5 H 36"/></g>
+      <g transform="translate(159.0 0)"><path d="M 3 64 L 20 0 L 37 64"/></g>
+      <g transform="translate(159.0 0)"><path d="M 10 44 H 30"/></g>
+      <g transform="translate(208.0 0)"><path d="M 5.5 64 L 5.5 0 L 42.5 64 L 42.5 0"/></g>
+      <g transform="translate(265.0 0)"><path d="M 46.80 49.03 A 26.5 26.5 0 1 1 46.80 14.97"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 0 V 64"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 5.5 H 36"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 29.25 H 30"/></g>
+      <g transform="translate(326.0 0)"><path d="M 5.5 58.5 H 36"/></g>
+    </g>
+  </g>
+  <g transform="scale(1.2833) translate(-12 -68)">
+    <path fill="#000000" fill-rule="evenodd" d="M 72 68 H 184 A 60 60 0 0 1 184 188 H 72 A 60 60 0 0 1 72 68 Z M 72 92 H 184 A 36 36 0 0 1 184 164 H 72 A 36 36 0 0 1 72 92 Z"/>
+    <circle cx="128" cy="128" r="30" fill="#000000"/>
+  </g>
+</svg>

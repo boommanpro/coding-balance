@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept C — Vessel</title>
+  <!-- 连通器：两根等径竖管经底部通道相连，两枚液面点等高 = 液面自动找平，额度自动平衡 -->
+  <path d="M 62 216 V 84 A 22 22 0 0 1 106 84 V 216 Z" fill="#000000"/>
+  <path d="M 150 216 V 84 A 22 22 0 0 1 194 84 V 216 Z" fill="#000000"/>
+  <rect x="62" y="176" width="132" height="40" rx="20" fill="#000000"/>
+  <circle cx="84" cy="104" r="15" fill="#FFFFFF"/>
+  <circle cx="172" cy="104" r="15" fill="#FFFFFF"/>
+</svg>

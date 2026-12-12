@@ -1,0 +1,8 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- C v2 (rings, no beam): pillar stem 40 wide dominates; the two bowls are equal
+       RINGS (empty pans), outer r=48, stroke 20, overlapping the stem edge by 2px
+       to union cleanly. Equal twin bowls = equal weight = balance; silhouette = B. -->
+  <rect x="48" y="32" width="40" height="192" fill="#000000"/>
+  <circle cx="134" cy="80" r="38" stroke="#000000" stroke-width="20" fill="none"/>
+  <circle cx="134" cy="176" r="38" stroke="#000000" stroke-width="20" fill="none"/>
+</svg>

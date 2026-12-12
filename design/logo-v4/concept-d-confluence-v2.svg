@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Coding Balance concept D — Confluence v2</title>
+  <!-- 多流归一 v2：两股严格 45° 等宽直流汇入底部分析点；开发者的 merge 图式，等宽等长 = 等重调度 -->
+  <circle cx="84" cy="80" r="26" fill="#000000"/>
+  <circle cx="172" cy="80" r="26" fill="#000000"/>
+  <g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round">
+    <path d="M 84 110 L 121 147"/>
+    <path d="M 172 110 L 135 147"/>
+  </g>
+  <circle cx="128" cy="184" r="30" fill="#000000"/>
+</svg>

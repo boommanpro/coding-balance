@@ -1,0 +1,7 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- A v2: fulcrum dot now EXACTLY tangent to the C's bottom outer edge (y=192),
+       so the C reads as poised ON its pivot, not floating above a period.
+       r=16, centre (128,208) -> top of dot at y=192 = C outer edge. -->
+  <path d="M 175.6 154.8 A 64 64 0 1 1 175.6 69.2" stroke="#000000" stroke-width="32" fill="none"/>
+  <circle cx="128" cy="208" r="16" fill="#000000"/>
+</svg>
