@@ -66,8 +66,8 @@ export default function ControlsPanel() {
       </Typography.Title>
 
       <Field label="模型">
+        {/* Semi 的 optionList 只认扁平数组，分组得用 OptGroup 子元素：给树形结构它会把每个分组当成一个选项 */}
         <Select
-          optionList={list}
           value={(model && model.ref) || undefined}
           onChange={(value) => selectModel(value)}
           filter
@@ -75,7 +75,17 @@ export default function ControlsPanel() {
           style={wide}
           aria-label="模型"
           getPopupContainer={popup}
-        />
+        >
+          {list.map((group) => (
+            <Select.OptGroup key={group.label} label={group.label}>
+              {group.children.map((option) => (
+                <Select.Option key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select.OptGroup>
+          ))}
+        </Select>
       </Field>
       {model ? (
         <div className="model-info">

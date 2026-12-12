@@ -3,8 +3,8 @@
 // 一次只画一页，滚到底再画下一页：上千张缩略图一次全画出来会卡
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Banner, Button, Empty, Input, Popover, Progress, Radio, RadioGroup, Select, Skeleton, Tag, Typography } from '@douyinfe/semi-ui';
-import { IconGridView, IconList, IconPlus, IconRefresh, IconSearch, IconStar } from '@douyinfe/semi-icons';
+import { Banner, Button, Empty, Input, Popover, Progress, Radio, RadioGroup, Select, Skeleton, Typography } from '@douyinfe/semi-ui';
+import { IconGridView, IconList, IconRefresh, IconSearch, IconStar } from '@douyinfe/semi-icons';
 import { useStore } from '../lib/createStore.js';
 import { searchPrompts } from '../lib/search.js';
 import {
@@ -22,7 +22,7 @@ import {
   toggleFavorite,
   updateLibrary,
 } from '../store/library.js';
-import { openAddPrompt, openDetail, uiStore } from '../store/ui.js';
+import { openDetail, uiStore } from '../store/ui.js';
 import { Highlight, lengthLabel } from './common.jsx';
 
 const PAGE = 60;
@@ -31,7 +31,6 @@ const popup = () => document.body;
 const FIRST_TABS = ['awesome', 'builtin', 'custom'];
 
 const STATUS_TEXT = { waiting: '等待', running: '更新中', done: '完成', failed: '失败', skipped: '跳过' };
-const STATUS_COLOR = { waiting: 'grey', running: 'blue', done: 'green', failed: 'red', skipped: 'grey' };
 
 function useLibrarySearch() {
   const items = useStore(libraryStore, (state) => state.items);
@@ -99,21 +98,11 @@ const PromptCard = memo(function PromptCard({ hit, tokens, image, favorite, acti
           <span className="ptitle-text">
             <Highlight text={item.title} tokens={tokens} />
           </span>
-          {item.featured ? (
-            <Tag size="small" color="amber">
-              精选
-            </Tag>
-          ) : null}
-          {mine ? (
-            <Tag size="small" color="cyan">
-              我的
-            </Tag>
-          ) : null}
+          {item.featured ? <span className="ptag ptag-featured">精选</span> : null}
+          {mine ? <span className="ptag">我的</span> : null}
         </div>
         <div className="pmeta">
-          <Tag size="small" color="blue" type="ghost" className="pcat">
-            {getCategoryName(item.category)}
-          </Tag>
+          <span className="pcat">{getCategoryName(item.category)}</span>
           {item.prompt.length >= 400 ? (
             <span className="plen" title="提示词长度">
               {lengthLabel(item.prompt)}
@@ -189,9 +178,7 @@ function LibraryUpdater() {
       <div className="lib-update-sources">
         {rows.map((row) => (
           <div className="lib-update-source" key={row.key}>
-            <Tag size="small" color={STATUS_COLOR[row.status] || 'grey'}>
-              {STATUS_TEXT[row.status] || row.status}
-            </Tag>
+            <span className={`st st-${row.status}`}>{STATUS_TEXT[row.status] || row.status}</span>
             <span className="lib-update-name" title={row.name}>
               {row.name}
             </span>
@@ -441,11 +428,6 @@ export default function LibraryPanel() {
             </Typography.Text>
           </div>
         ) : null}
-      </div>
-      <div className="library-foot">
-        <Button theme="light" type="primary" block icon={<IconPlus />} onClick={() => openAddPrompt()}>
-          添加我的提示词
-        </Button>
       </div>
     </aside>
   );

@@ -52,11 +52,6 @@ const HistoryItem = function HistoryItem({ item, current }) {
           失败
         </Tag>
       ) : null}
-      {used ? (
-        <Tag className="h-badge h-badge-refs" size="small" color="cyan" type="solid" title={`带着 ${used} 张参考图生成的`}>
-          参考 {used}
-        </Tag>
-      ) : null}
       <div className="h-ops">
         {thumb ? <IconButton size="small" theme="light" type="tertiary" icon={<IconExpand />} aria-label="放大" title="放大" onClick={stop(() => zoomOf(item))} /> : null}
         <IconButton size="small" theme="light" type="tertiary" icon={<IconRestart />} aria-label="回填" title="回填提示词与参数" onClick={stop(() => refill(item))} />
@@ -82,7 +77,7 @@ const HistoryItem = function HistoryItem({ item, current }) {
           <IconButton size="small" theme="light" type="danger" icon={<IconDelete />} aria-label="删除" title="删除" onClick={(event) => event.stopPropagation()} />
         </Popconfirm>
       </div>
-      <span className="cap">{item.model || '自动选模型'}{running ? ' · 生成中' : ''}{size ? ` · ${size}` : ''}</span>
+      <span className="cap">{used ? `参考 ${used} · ` : ''}{item.model || '自动选模型'}{running ? ' · 生成中' : ''}{size ? ` · ${size}` : ''}</span>
     </div>
   );
 };

@@ -1,0 +1,12 @@
+// 纸感主题 · SCSS 变量层。
+// 每个组件样式编译时最先被注入（semi-vite-plugin 在组件自己的 variables.scss 之前引入这里），
+// 这里对全局 SCSS 变量的重新赋值会作用到所有后续使用处。
+// 变量清单见 @douyinfe/semi-theme-default/scss/variables.scss
+
+@import "~@douyinfe/semi-theme-default/scss/index.scss";
+
+// 半组件字体：去掉默认字体栈里的 "Inter"（本机基本没装，回退顺序还把 PingFang 排到第二位），
+// 按设计说明 2.2 直接用系统黑体栈；衬线标题由 app.css 的展示层字体负责
+$font-family-regular: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Helvetica Neue",
+    Helvetica, Arial, sans-serif;

@@ -1,0 +1,47 @@
+// 纸感主题 · 组件级令牌层（对应 DSM 主题包的 local.scss）。
+// semi-vite-plugin 会把本文件注入每个组件的样式编译，位置在组件自己的
+// variables.scss 之后、样式规则之前——所以这里对组件令牌的重新赋值
+// 会改写该组件编译出的全部用点，不需要也不允许再写选择器去硬压。
+//
+// 控件形态（design/workbench/prototype.html 为准）：
+//   输入/选择控件 = 纸面底 + 1px 控件线描边；悬停加深到弱墨；聚焦墨线，无底色变化。
+
+// ---------- 输入类（Input / TextArea / InputNumber / DatePicker 等共用 input 令牌） ----------
+$color-input_default-bg-default: transparent;
+$color-input_default-border-default: rgba(var(--semi-grey-3), 1); // 控件线 #b9b2a2
+$color-input_default-bg-hover: transparent;
+$color-input_default-border-hover: rgba(var(--semi-grey-4), 1);   // 弱墨 #98948a
+$color-input_default-bg-focus: transparent;
+$color-input_default-bg-focus-hover: transparent;
+$color-input_default-border-focus: rgba(var(--semi-grey-9), 1);   // 墨
+$color-input_default-bg-active: transparent;
+$color-input_default-border-active: rgba(var(--semi-grey-9), 1);  // 墨
+$color_input-default-border-only_border-default: rgba(var(--semi-grey-3), 1);
+$color_input-default-border-only_border-hover: rgba(var(--semi-grey-4), 1);
+
+// ---------- 选择器（Select） ----------
+$color-select-bg-default: transparent;
+$color-select-bg-hover: transparent;
+$color-select-bg-active: transparent;
+$color-select-bg-focus: transparent;
+$color-select-border-default: rgba(var(--semi-grey-3), 1);
+$color-select-border-hover: rgba(var(--semi-grey-4), 1);
+$color-select-border-active: rgba(var(--semi-grey-9), 1);
+$color-select-border-focus: rgba(var(--semi-grey-9), 1);
+$color-select_dropdown_input-border: rgba(var(--semi-grey-3), 1);
+
+// ---------- 按钮 ----------
+// light：不做实心灰块。静止全透明，悬停给一层凹纸底（图标钮、次行动）
+$color-button_light-bg-default: transparent;
+$color-button_light-bg-hover: rgba(var(--semi-grey-1), 1);   // 凹纸 #f1ede4
+$color-button_light-bg-active: rgba(var(--semi-grey-1), 1);
+// borderless：墨字文字按钮，悬停凹纸底（app.css 再给主工具区加下划线态）
+$color-button_borderless-text-default: rgba(var(--semi-grey-9), 1);
+$color-button_borderless-bg-hover: rgba(var(--semi-grey-1), 1);
+$color-button_borderless-bg-active: rgba(var(--semi-grey-1), 1);
+
+// ---------- 线条式页签（Tabs） ----------
+// 轨道线用发丝线而非控件线，选中标示线已是墨（primary）
+$color-tabs_tab_line_default-border-default: rgba(var(--semi-grey-2), 1); // 发丝线 #e3ded2
+$color-tabs_tab_line_default-border-hover: rgba(var(--semi-grey-3), 1);
+$color-tabs_tab_line_default-border-active: rgba(var(--semi-grey-3), 1);

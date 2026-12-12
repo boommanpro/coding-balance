@@ -16,7 +16,7 @@ import { loadModels } from './store/catalog.js';
 import { loadLibrary, syncLibraryUpdate } from './store/library.js';
 import { addFiles, refsStore } from './store/refs.js';
 import { run as runRefine } from './store/refine.js';
-import { checkGateway, generate, loadHistory, restoreDraft } from './store/studio.js';
+import { checkGateway, generate, loadHistory, restoreDraft, studioStore } from './store/studio.js';
 import { closeSheet, focusSearch, uiStore } from './store/ui.js';
 import AddPromptModal from './components/AddPromptModal.jsx';
 import ControlsPanel from './components/ControlsPanel.jsx';
@@ -79,6 +79,11 @@ function useShortcuts() {
         return;
       }
       if (lightboxOpen || modalOpen) return;
+      // 打开的下拉弹层先关：模拟一次点在页面空白上的 mousedown，交给 Semi 自己的外点关闭逻辑
+      if (event.key === 'Escape' && document.querySelector('.semi-portal .semi-select-option-list')) {
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        return;
+      }
       const typing = isTyping(event.target);
       // /：不在输入框里时跳到搜索
       if (event.key === '/' && !typing) {
@@ -151,12 +156,21 @@ export default function App() {
   useShortcuts();
   useDropAndPaste();
   const keyInvalid = useStore(keyStore, (state) => state.invalid);
+  const gatewayDown = useStore(studioStore, (state) => state.gateway === 'down');
   const dragging = useStore(refsStore, (state) => state.dragging);
 
   return (
     <div className="app">
-      <Header keyInvalid={keyInvalid} />
+      <Header />
       {keyInvalid && <Banner className="app-key-error" type="danger" closeIcon={null} description={KEY_HELP} />}
+      {gatewayDown && (
+        <Banner
+          className="app-key-error"
+          type="danger"
+          closeIcon={null}
+          description="连不上本地网关：请确认 Coding Balance 正在运行、网关已开启，然后刷新页面（⌘R）。"
+        />
+      )}
       <main className="workbench">
         <LibraryPanel />
         <StagePanel />

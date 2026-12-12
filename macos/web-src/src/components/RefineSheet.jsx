@@ -1,8 +1,8 @@
 // 提示词的二次优化面板（文生文）：选一个方向与一个对话模型，让 AI 改写；结果留成版本，满意再填回提示词框。
 // 数据与请求在 store/refine.js，这里只管画出来
 
-import { useEffect, useRef } from 'react';
-import { Banner, Button, Collapse, Popconfirm, Select, SideSheet, Spin, Tabs, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { useEffect, useRef, useState } from 'react';
+import { Banner, Button, Collapse, Popconfirm, Select, SideSheet, Spin, Tabs, TextArea, Typography } from '@douyinfe/semi-ui';
 import { IconCopy, IconDelete } from '@douyinfe/semi-icons';
 import { copyText } from '../lib/api.js';
 import { useStore } from '../lib/createStore.js';
@@ -63,6 +63,51 @@ export default function RefineSheet() {
 
   const { base, source, direction, directions, moreOpen, models, model, unavailable, versions, selected, busy, error, loadError, configOpen, focusNoteTick } = state;
 
+  /* 两段式关闭（设计规范 §3.1）：正在优化时点空白不关，出一条提示；5 秒内再点一次才关。
+     空闲时点空白直接关。Semi 没有单独的遮罩点击回调，自己在遮罩节点上接 */
+  const [armed, setArmed] = useState(false);
+  const armTimer = useRef(null);
+  const disarm = () => {
+    clearTimeout(armTimer.current);
+    armTimer.current = null;
+    setArmed(false);
+  };
+  useEffect(() => {
+    if (!open || !armed) return undefined;
+    const timer = setTimeout(disarm, 5000);
+    return () => clearTimeout(timer);
+  }, [open, armed]);
+  // 优化结束（成了、败了）提示条就没了
+  useEffect(() => {
+    if (!busy && armed) disarm();
+  }, [busy, armed]);
+  useEffect(() => {
+    if (!open) return undefined;
+    // Semi 的结构：外层容器里，遮罩与面板互为兄弟节点，className 挂在面板上
+    const panel = document.querySelector('.semi-sidesheet.refine');
+    const mask = panel?.parentElement?.querySelector('.semi-sidesheet-mask') || panel?.closest('.semi-portal')?.querySelector('.semi-sidesheet-mask');
+    if (!panel || !mask) return undefined;
+    const onMaskClick = (event) => {
+      event.stopPropagation();
+      if (!busy) {
+        disarm();
+        closeSheet();
+        return;
+      }
+      if (!armed) setArmed(true);
+      else {
+        disarm();
+        closeSheet();
+      }
+    };
+    mask.addEventListener('click', onMaskClick, true);
+    return () => mask.removeEventListener('click', onMaskClick, true);
+  }, [open, busy, armed]);
+  // 面板关掉时提示条一并收起
+  useEffect(() => {
+    if (!open) disarm();
+  }, [open]);
+
   // 面板盖住了提示词框：打开后先把焦点放到指定内容上，写完回车就能跑
   useEffect(() => {
     if (!open) return undefined;
@@ -121,9 +166,7 @@ export default function RefineSheet() {
       <div>
         <Typography.Title heading={5} className="sheet-title">
           AI 优化提示词
-          <Tag size="small" color="light-blue">
-            文生文
-          </Tag>
+          <span className="ptag">文生文</span>
         </Typography.Title>
         <div className="sheet-sub">
           <Typography.Text type="tertiary" size="small">
@@ -154,11 +197,13 @@ export default function RefineSheet() {
       onCancel={closeSheet}
       width={660}
       placement="right"
+      /* 遮罩点击由上面的两段式逻辑接管，Semi 默认的「点遮罩即关」要关掉 */
       maskClosable={false}
       closeOnEsc={false}
       keepDOM={false}
       headerStyle={{ paddingRight: 48 }}
     >
+      {armed ? <div className="sheet-notice">正在优化，再点一次空白处关闭</div> : null}
       {/* 方向与模型收在一块：跑出结果后自动折叠成一行，把空间让给结果 */}
       <Collapse activeKey={configOpen ? ['config'] : []} onChange={(key) => refineStore.set({ configOpen: key.includes('config') })}>
         <Collapse.Panel

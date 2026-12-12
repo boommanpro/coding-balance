@@ -1,0 +1,7 @@
+{
+  "name": "semi-theme-paper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "生图工作台纸感编辑风 Semi 主题包：在 @douyinfe/semi-theme-default 之上重映射色板与语义令牌（墨与纸，唯一朱砂）。结构与 DSM 发布的主题包一致，由 @douyinfe/semi-vite-plugin 在编译期接入",
+  "main": "scss/index.scss"
+}

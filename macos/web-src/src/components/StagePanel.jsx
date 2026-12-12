@@ -2,7 +2,6 @@
 // 提示词与参考图这一块在窗口矮、提示词长或参考图多时自己滚动，生成按钮、结果区与历史条始终留在视野里
 
 import { Banner, Button, Spin, TextArea, Typography } from '@douyinfe/semi-ui';
-import { IconAIWandLevel2, IconBulb, IconClear, IconCopy, IconSave } from '@douyinfe/semi-icons';
 import { countChars, copyText, toast } from '../lib/api.js';
 import { useStore } from '../lib/createStore.js';
 import { useCurrentModel } from '../store/catalog.js';
@@ -14,8 +13,9 @@ import HistoryStrip from './HistoryStrip.jsx';
 import RefsStrip from './RefsStrip.jsx';
 import ResultView from './ResultView.jsx';
 
-const FieldButton = ({ icon, children, ...rest }) => (
-  <Button theme="borderless" type="tertiary" size="small" icon={icon} {...rest}>
+const FieldButton = ({ children, ...rest }) => (
+  // 文字按钮不带图标：图标是装饰不是信息（设计规范 §2）
+  <Button theme="borderless" type="tertiary" size="small" {...rest}>
     {children}
   </Button>
 );
@@ -69,16 +69,16 @@ export default function StagePanel() {
               {limit ? `${length.toLocaleString()} / ${limit.toLocaleString()} 字` : `${length.toLocaleString()} 字`}
             </Typography.Text>
             <div className="field-ops">
-              <FieldButton icon={<IconAIWandLevel2 />} type="primary" onClick={() => showRefine({ text: prompt })} title="文生文：让 AI 按这条提示词的风格与结构，嵌入你指定的内容写出一条新提示词；也可以按其他方向改写">
+              <FieldButton onClick={() => showRefine({ text: prompt })} title="文生文：让 AI 按这条提示词的风格与结构，嵌入你指定的内容写出一条新提示词；也可以按其他方向改写">
                 AI 优化
               </FieldButton>
-              <FieldButton icon={<IconSave />} onClick={save} title="把当前提示词存进「我的」">
+              <FieldButton onClick={save} title="把当前提示词存进「我的」">
                 存入库
               </FieldButton>
-              <FieldButton icon={<IconCopy />} onClick={() => copyText(prompt, '已复制当前提示词')} title="复制当前提示词">
+              <FieldButton onClick={() => copyText(prompt, '已复制当前提示词')} title="复制当前提示词">
                 复制
               </FieldButton>
-              <FieldButton icon={<IconClear />} onClick={clear} title="清空提示词">
+              <FieldButton onClick={clear} title="清空提示词">
                 清空
               </FieldButton>
             </div>
@@ -124,10 +124,10 @@ export default function StagePanel() {
       </div>
 
       <div className="actions">
-        <Button theme="solid" type="primary" size="large" icon={<IconAIWandLevel2 />} loading={submitting} onClick={generate} title={refCount ? `带着 ${refCount} 张参考图生成` : '提交后马上排进后台，可以接着发下一单'}>
+        <Button theme="solid" type="primary" size="large" loading={submitting} onClick={generate} title={refCount ? `带着 ${refCount} 张参考图生成` : '提交后马上排进后台，可以接着发下一单'}>
           生成图像<kbd>⌘↩</kbd>
         </Button>
-        <Button theme="light" icon={<IconBulb />} onClick={random} title="随机挑一条提示词填入">
+        <Button theme="borderless" onClick={random} title="随机挑一条提示词填入">
           随机灵感
         </Button>
         {generating ? (

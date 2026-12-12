@@ -5,68 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coding Balance · 生图使用文档</title>
   <style>
+    /* 纸感编辑风 · 与生图工作台同一套令牌（墨与纸，唯一朱砂）。
+       分区靠留白与发丝线，不靠卡片框与投影 */
     :root {
       color-scheme: light;
-      --bg: #f3f4f8; --panel: #ffffff; --panel-2: #f4f5f9; --border: #e1e4eb;
-      --text: #1d2330; --muted: #626a7c; --accent: #6d4aff; --accent-2: #0e7490;
-      --ok: #15803d; --warn: #b45309;
-      --shadow: 0 1px 2px rgba(29, 35, 48, .04), 0 6px 24px rgba(29, 35, 48, .06);
+      --paper: #faf9f6; --paper-dim: #f1ede4; --line: #e3ded2; --line-ink: #b9b2a2;
+      --ink: #1c1917; --ink-2: #6e6a61; --ink-3: #98948a; --seal: #b0532c;
+      --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-      background: radial-gradient(1200px 600px at 80% -10%, #e8ebf8 0%, var(--bg) 55%);
-      color: var(--text); line-height: 1.7;
+      background: var(--paper); color: var(--ink); line-height: 1.75; -webkit-font-smoothing: antialiased;
     }
+    ::selection { background: #f5e8c8; color: var(--ink); }
+    * { scrollbar-width: thin; scrollbar-color: var(--line-ink) transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line-ink); border-radius: 3px; }
+
     header {
-      display: flex; align-items: center; gap: 16px; padding: 12px 20px;
-      border-bottom: 1px solid var(--border); background: rgba(255,255,255,.82);
-      backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; gap: 14px; padding: 0 24px; height: 52px;
+      border-bottom: 1px solid var(--line); background: var(--paper);
+      position: sticky; top: 0; z-index: 10;
     }
-    .logo { font-size: 18px; font-weight: 700; }
-    .logo span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .seal { width: 9px; height: 9px; flex: none; background: var(--seal); border-radius: 1px; }
+    .doc-title { font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .14em; white-space: nowrap; }
     header .spacer { flex: 1; }
     .btn {
-      display: inline-block; padding: 6px 14px; border-radius: 10px; font-size: 13px;
-      color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--panel);
+      display: inline-block; padding: 6px 16px; border-radius: 4px; font-size: 13px; letter-spacing: .04em;
+      color: var(--paper); text-decoration: none; background: var(--ink); transition: background .15s;
     }
-    .btn:hover { border-color: var(--accent); }
-    nav { max-width: 960px; margin: 20px auto 0; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
-    nav a {
-      font-size: 13px; color: var(--muted); text-decoration: none;
-      padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel);
+    .btn:hover { background: #3a352f; color: var(--paper); }
+
+    nav { max-width: 960px; margin: 22px auto 0; padding: 0 20px; display: flex; gap: 4px 18px; flex-wrap: wrap; }
+    nav a { font-size: 13px; color: var(--ink-2); text-decoration: none; }
+    nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    main { max-width: 960px; margin: 14px auto 60px; padding: 0 20px; }
+    section { padding: 28px 0 10px; margin-bottom: 18px; scroll-margin-top: 70px; }
+    section + section { border-top: 1px solid var(--line); }
+    h1 { font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: .06em; margin: 0 0 8px; }
+    h2 { font-family: var(--serif); font-size: 16px; font-weight: 600; letter-spacing: .08em; margin: 0 0 12px; }
+    h2 .no { color: var(--ink-3); margin-right: 10px; font-weight: 500; }
+    p, li { color: var(--ink); font-size: 13.5px; }
+    .muted { color: var(--ink-2); font-size: 12.5px; }
+    a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-ink); text-underline-offset: 3px; }
+    a:hover { text-decoration-color: var(--ink); }
+    code {
+      background: rgba(28, 25, 23, .04); border-radius: 3px; padding: 1px 5px;
+      font-size: 12.5px; font-family: var(--mono);
     }
-    nav a:hover { color: var(--text); border-color: var(--accent); }
-    main { max-width: 960px; margin: 16px auto 60px; padding: 0 20px; }
-    section {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 20px 24px; margin-bottom: 20px; scroll-margin-top: 70px; box-shadow: var(--shadow);
-    }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    h2 .no { color: var(--accent); margin-right: 8px; }
-    p, li { color: var(--text); font-size: 14px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 13px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
     pre {
-      background: #f6f7fb; border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px 16px; overflow-x: auto; margin: 10px 0;
+      background: var(--paper-dim); border-radius: 4px;
+      padding: 12px 16px; overflow-x: auto; margin: 12px 0;
     }
-    pre code { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6; color: #2b3245; }
-    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; white-space: nowrap; }
-    .tip { border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 12px 0; font-size: 13px; }
-    .tip.warn { border-left-color: var(--warn); }
+    pre code { background: none; border-radius: 0; padding: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+    /* 提示条：纸面 + 发丝线框 + 左侧一条线，与工作台的 Banner 同一语言；警示才用朱砂 */
+    .tip {
+      border: 1px solid var(--line); border-left: 2px solid var(--line-ink); border-radius: 4px;
+      background: var(--paper); padding: 10px 14px; margin: 12px 0; font-size: 12.5px; color: var(--ink-2);
+    }
+    .tip.warn { border-left-color: var(--seal); }
+    .tip strong { color: var(--ink); font-weight: 600; }
     .steps { padding-left: 20px; }
-    .steps li { margin: 6px 0; }
-    footer { text-align: center; color: var(--muted); font-size: 12px; padding-bottom: 40px; }
-    @media (max-width: 720px) { section { padding: 16px; } }
+    .steps li { margin: 7px 0; }
+    footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px 0 40px; border-top: 1px solid var(--line); }
+    footer code { color: var(--ink-3); }
+    @media (max-width: 720px) { section { padding: 22px 0 6px; } }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo">📖 Coding <span>Balance 生图文档</span></div>
+    <span class="seal" aria-hidden="true"></span>
+    <div class="doc-title">生图使用文档</div>
     <div class="spacer"></div>
     <a class="btn" href="/">← 返回工作台</a>
   </header>

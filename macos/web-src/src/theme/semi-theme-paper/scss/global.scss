@@ -1,0 +1,138 @@
+// 纸感主题 · 全局令牌层（对应 DSM 主题包的 global.scss）。
+// base.css（全局样式表）编译时以 `~semi-theme-paper/scss/global.scss` 引入这里，
+// 因此本文件是所有 --semi-* 令牌的权威定义处：先取默认主题的全部定义，
+// 再用同权重的选择器把亮色模式重映射到「墨与纸」，覆盖块写在后面自然生效。
+// 令牌语义与清单见 @douyinfe/semi-theme-default/scss/global.scss
+
+@import "~@douyinfe/semi-theme-default/scss/global.scss";
+
+// ---------- 亮色模式重映射 ----------
+// 设计令牌（design/workbench/设计说明.md §2.1，全部收敛在 8 个值）：
+//   纸 #faf9f6 · 凹纸 #f1ede4 · 发丝线 #e3ded2 · 控件线 #b9b2a2
+//   墨 #1c1917 · 次墨 #6e6a61 · 弱墨 #98948a · 朱砂 #b0532c
+// Semi 的语义层全部以 rgba(var(--semi-<色阶>-n), a) 引用色板，
+// 所以重映射色板三原组（RGB 三元组）即可让派生令牌（hover/active/light 系列）整体换血。
+body, body[theme-mode="dark"] .semi-always-light, :host, :host .semi-always-light {
+
+    /* ---- 反色：纸与墨（primary 按钮文字用 white，于是天然变成「墨底纸字」） ---- */
+    --semi-white: 250, 249, 246; // 纸
+    --semi-black: 28, 25, 23;    // 墨
+
+    /* ---- grey：暖纸灰阶，从纸到墨 ---- */
+    --semi-grey-0: 250, 249, 246; // 纸
+    --semi-grey-1: 241, 237, 228; // 凹纸
+    --semi-grey-2: 227, 222, 210; // 发丝线
+    --semi-grey-3: 185, 178, 162; // 控件线
+    --semi-grey-4: 152, 148, 138; // 弱墨
+    --semi-grey-5: 110, 106, 97;  // 次墨
+    --semi-grey-6: 87, 83, 76;    // 过渡
+    --semi-grey-7: 58, 53, 47;    // 墨悬停 #3a352f
+    --semi-grey-8: 38, 34, 30;    // 墨按下 #26221e
+    --semi-grey-9: 28, 25, 23;    // 墨
+
+    /* ---- blue：主色阶。主色=墨，浅版是纸的凹阶（主按钮墨底纸字、墨线激活） ---- */
+    --semi-blue-0: 241, 237, 228;
+    --semi-blue-1: 234, 228, 214;
+    --semi-blue-2: 227, 220, 201;
+    --semi-blue-3: 199, 192, 178;
+    --semi-blue-4: 152, 148, 138;
+    --semi-blue-5: 28, 25, 23;    // 主色 = 墨
+    --semi-blue-6: 58, 53, 47;    // 悬浮 #3a352f
+    --semi-blue-7: 38, 34, 30;    // 按下 #26221e
+    --semi-blue-8: 24, 21, 18;
+    --semi-blue-9: 16, 14, 12;
+
+    /* ---- light-blue：次要色阶并入墨阶，界面不出现第二根彩色柱子 ---- */
+    --semi-light-blue-0: 241, 237, 228;
+    --semi-light-blue-1: 234, 228, 214;
+    --semi-light-blue-2: 227, 220, 201;
+    --semi-light-blue-3: 199, 192, 178;
+    --semi-light-blue-4: 152, 148, 138;
+    --semi-light-blue-5: 28, 25, 23;
+    --semi-light-blue-6: 58, 53, 47;
+    --semi-light-blue-7: 38, 34, 30;
+    --semi-light-blue-8: 24, 21, 18;
+    --semi-light-blue-9: 16, 14, 12;
+
+    /* ---- red：朱砂阶。危险=朱砂（收藏星、生成中、报错，全页唯一暖色） ---- */
+    --semi-red-0: 247, 236, 229;
+    --semi-red-1: 244, 227, 216;
+    --semi-red-2: 236, 210, 193;
+    --semi-red-3: 217, 163, 131;
+    --semi-red-4: 197, 116, 79;
+    --semi-red-5: 176, 83, 44;    // 朱砂 #b0532c
+    --semi-red-6: 150, 67, 31;    // 悬浮 #96431f
+    --semi-red-7: 124, 54, 23;    // 按下 #7c3617
+    --semi-red-8: 95, 41, 16;
+    --semi-red-9: 68, 29, 11;
+
+    /* ---- orange：警示阶并入朱砂（设计说明：警示只允许朱砂一处暖色语言） ---- */
+    --semi-orange-0: 245, 232, 200; // 警示浅底（暖纸黄）
+    --semi-orange-1: 240, 222, 177;
+    --semi-orange-2: 233, 206, 143;
+    --semi-orange-3: 217, 163, 131;
+    --semi-orange-4: 197, 116, 79;
+    --semi-orange-5: 176, 83, 44;   // 朱砂
+    --semi-orange-6: 150, 67, 31;
+    --semi-orange-7: 124, 54, 23;
+    --semi-orange-8: 95, 41, 16;
+    --semi-orange-9: 68, 29, 11;
+
+    /* ---- yellow：高亮阶（mark 背景 = 暖纸黄） ---- */
+    --semi-yellow-0: 252, 250, 240;
+    --semi-yellow-1: 249, 244, 222;
+    --semi-yellow-2: 245, 232, 200;
+    --semi-yellow-3: 242, 227, 177;
+    --semi-yellow-4: 245, 232, 200; // 高亮底
+    --semi-yellow-5: 224, 180, 90;
+    --semi-yellow-6: 190, 148, 66;
+    --semi-yellow-7: 150, 112, 44;
+    --semi-yellow-8: 110, 80, 28;
+    --semi-yellow-9: 72, 50, 15;
+
+    /* ---- green：苔绿阶（成功提示，低饱和的植物色） ---- */
+    --semi-green-0: 240, 241, 234;
+    --semi-green-1: 226, 229, 215;
+    --semi-green-2: 202, 207, 184;
+    --semi-green-3: 152, 163, 125;
+    --semi-green-4: 116, 131, 95;
+    --semi-green-5: 90, 107, 74;   // 苔绿 #5a6b4a
+    --semi-green-6: 74, 88, 60;
+    --semi-green-7: 58, 70, 47;
+    --semi-green-8: 42, 51, 34;
+    --semi-green-9: 27, 33, 22;
+
+    /* ---- 文本与链接：墨为主，链接不再发蓝 ---- */
+    --semi-color-text-0: rgba(28, 25, 23, 1);    // 墨
+    --semi-color-text-1: rgba(28, 25, 23, .88);  // 正文
+    --semi-color-text-2: rgba(110, 106, 97, 1);  // 次墨 #6e6a61
+    --semi-color-text-3: rgba(152, 148, 138, 1); // 弱墨 #98948a
+    --semi-color-link: rgba(28, 25, 23, 1);
+    --semi-color-link-hover: rgba(110, 106, 97, 1);
+    --semi-color-link-visited: rgba(28, 25, 23, 1);
+
+    /* ---- 线与焦点：控件描边=控件线，聚焦=墨，无彩色光晕 ---- */
+    --semi-color-border: rgba(185, 178, 162, 1);
+    --semi-color-focus-border: rgba(28, 25, 23, 1);
+    --semi-color-focus-shadow: rgba(28, 25, 23, .08);
+    --semi-color-fill-0: rgba(28, 25, 23, .04);  // 悬停凹底 ≈ 凹纸
+    --semi-color-fill-1: rgba(28, 25, 23, .07);
+    --semi-color-fill-2: rgba(28, 25, 23, .11);
+
+    /* ---- 文字高亮与描边阴影 ---- */
+    --semi-color-highlight-bg: rgba(245, 232, 200, 1); // mark：暖纸黄
+    --semi-color-highlight: rgba(28, 25, 23, 1);
+    --semi-color-shadow: rgba(28, 25, 23, .06);
+
+    /* ---- 遮罩：暖墨轻罩（设计说明 §3.1：灯箱/面板/弹窗共用） ---- */
+    --semi-color-overlay-bg: rgba(28, 25, 23, .32);
+
+    /* ---- 形状：圆角只两档（控件 4px，容器/图片 6px），勾选内圆角 3px ---- */
+    --semi-border-radius-extra-small: 3px;
+    --semi-border-radius-small: 4px;
+    --semi-border-radius-medium: 4px;
+    --semi-border-radius-large: 6px;
+
+    /* ---- 浮层投影：轻投影 + 一圈发丝线，代替默认重黑影 ---- */
+    --semi-shadow-elevated: 0 8px 28px rgba(28, 25, 23, .12), 0 0 0 1px rgba(227, 222, 210, .9);
+}

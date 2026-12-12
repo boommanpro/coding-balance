@@ -3,7 +3,7 @@
 // 要让 AI 来改写的话点「AI 优化」：按你选的方向交给对话模型，见 RefineSheet.jsx
 
 import { memo, useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Button, Card, Collapse, IconButton, Input, Popconfirm, RadioGroup, SideSheet, Switch, Tabs, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
+import { Button, Card, Collapse, IconButton, Input, Popconfirm, RadioGroup, SideSheet, Switch, Tabs, TextArea, Typography } from '@douyinfe/semi-ui';
 import { IconAIWandLevel2, IconArrowDown, IconArrowUp, IconClose, IconCopy, IconDelete, IconExpand, IconStar, IconStarStroked, IconTick } from '@douyinfe/semi-icons';
 import { copyText, countChars, explain, httpURL, toast } from '../lib/api.js';
 import { QUICK_PHRASES, dominantSep, fillSlots, findSlots, hasLanguages, joinPrompt, languageKeep, splitPrompt } from '../lib/blocks.js';
@@ -114,11 +114,7 @@ const BlockRow = memo(function BlockRow({ line, position, total, onText, onOp })
         <IconButton size="small" theme="borderless" type="tertiary" icon={<IconClose />} title="删掉这一段" aria-label="删掉这一段" onClick={() => onOp(line.id, 'del')} />
       </div>
       <TextArea className="btext" value={line.text} autosize onChange={(value) => onText(line.id, value)} spellCheck={false} aria-label={`第 ${position + 1} 段`} />
-      {line.from ? (
-        <Tag className="bfrom" size="small" color="cyan" type="ghost">
-          {line.from}
-        </Tag>
-      ) : null}
+      {line.from ? <span className="bfrom">借自「{line.from}」</span> : null}
     </div>
   );
 });
@@ -317,21 +313,11 @@ export default function DetailSheet() {
       <div>
         <Typography.Title heading={5} className="sheet-title">
           {current.title}
-          {current.featured ? (
-            <Tag size="small" color="amber">
-              精选
-            </Tag>
-          ) : null}
-          {mine ? (
-            <Tag size="small" color="cyan">
-              我的
-            </Tag>
-          ) : null}
+          {current.featured ? <span className="ptag ptag-featured">精选</span> : null}
+          {mine ? <span className="ptag">我的</span> : null}
         </Typography.Title>
         <div className="sheet-sub">
-          <Tag size="small" color="blue" type="ghost">
-            {getCategoryName(current.category)}
-          </Tag>
+          <span className="pcat">{getCategoryName(current.category)}</span>
           {source ? <Typography.Text type="tertiary" size="small">{source.name}</Typography.Text> : null}
           {current.credit ? (
             <Typography.Text type="tertiary" size="small" title="案例作者">
@@ -549,9 +535,7 @@ export default function DetailSheet() {
               <div className="sim-body">
                 <Typography.Text strong>{hit.title}</Typography.Text>
                 <div className="pmeta">
-                  <Tag size="small" color="blue" type="ghost">
-                    {hit.categoryName || getCategoryName(hit.category)}
-                  </Tag>
+                  <span className="pcat">{hit.categoryName || getCategoryName(hit.category)}</span>
                   {hit.length ? <span className="plen">{hit.length.toLocaleString()} 字</span> : null}
                 </div>
                 <Typography.Paragraph type="tertiary" size="small" style={{ margin: '4px 0 0' }}>
@@ -659,7 +643,8 @@ export default function DetailSheet() {
       onCancel={closeSheet}
       width={640}
       placement="right"
-      maskClosable={false}
+      /* 点空白（遮罩）直接关：修改按条目留在 sessions 里，重开同一条不丢。
+         Esc 由 App 里的全局快捷键按层级处理，这里不重复接 */
       closeOnEsc={false}
       keepDOM={false}
       headerStyle={{ paddingRight: 48 }}

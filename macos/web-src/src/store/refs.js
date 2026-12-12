@@ -104,11 +104,8 @@ export async function addFromURL(url, { name = '', strength = null } = {}) {
     const file = new File([blob], /\.[a-z0-9]{2,5}$/i.test(fileName) ? fileName : `${fileName}.${ext || 'img'}`, { type });
     const ok = await push(file, strength);
     changed();
-    if (ok) {
-      reveal();
-      const limit = (refCapability() || {}).limit;
-      toast.success(`已用作参考图${limit ? `（${refsCount()} / ${limit}）` : ''}`);
-    }
+    // 加上了就让参考图条自己亮出来（缩略图就是回执），不再弹「已用作参考图」的提示
+    if (ok) reveal();
     return ok;
   } catch (error) {
     toast.error(`取不到这张图：${error.message}`);
